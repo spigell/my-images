@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.29
 
 ARG ZMX_GIT_REF=v1.0.1 # renovate: datasource=github-tags depName=neurosnap/zmx
-ARG ZIG_VERSION=0.15.2 # renovate: datasource=github-releases depName=ziglang/zig
+ARG ZIG_VERSION=0.17.1 # renovate: datasource=github-releases depName=ziglang/zig
 ARG UBUNTU_IMAGE_TAG=24.04 # renovate: datasource=docker depName=ubuntu
 ARG TARGETARCH=amd64
 
