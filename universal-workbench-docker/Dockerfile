@@ -56,7 +56,7 @@ ARG UNIVERSAL_WORKBENCH_VERSION=1.7.1
 ARG PYTHON_VERSION=3.13.18 # renovate: datasource=python-version depName=python
 ARG NODE_VERSION=26.13.1 # renovate: datasource=node-version depName=node
 ARG GOLANG_VERSION
-ARG RUST_VERSION=1.100.0 # renovate: datasource=github-releases depName=rust-lang/rust
+ARG RUST_VERSION=1.100.1 # renovate: datasource=github-releases depName=rust-lang/rust
 ARG GOLANGCI_LINT_VERSION=2.15.0 # renovate: datasource=github-releases depName=golangci/golangci-lint
 ARG DELVE_VERSION=1.27.2 # renovate: datasource=github-tags depName=go-delve/delve
 ARG TARGETARCH=amd64
