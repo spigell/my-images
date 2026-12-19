@@ -1,10 +1,132 @@
 #!/usr/bin/env bash
 # Chromium launcher used by notebooklm-mcp-cli through NLM_BROWSER_PATH.
-# It adds the flags an unprivileged Kubernetes pod needs and then execs the
-# browser, so the PID that nlm tracks is the browser itself.
+# It ensures writable XDG directories (so Crashpad and desktop libraries work
+# under readOnlyRootFilesystem), clears stale Singleton* locks on the target
+# profile, adds the flags an unprivileged Kubernetes pod needs, and then execs
+# the browser so the PID that nlm tracks is the browser itself.
 set -euo pipefail
 
 chrome="${NLM_CHROMIUM_BINARY:-/opt/nlm-chromium/chrome}"
+
+dir_writable() {
+  local dir="$1"
+  [[ "${dir}" == /* ]] || return 1
+  while [[ ! -e "${dir}" && ! -L "${dir}" ]]; do
+    local parent="${dir%/*}"
+    [[ -n "${parent}" ]] || parent="/"
+    [[ "${parent}" != "${dir}" ]] || break
+    dir="${parent}"
+  done
+  [[ -d "${dir}" && -w "${dir}" ]]
+}
+
+runtime_root=""
+ensure_runtime_root() {
+  if [[ -n "${runtime_root}" ]]; then
+    return 0
+  fi
+  local tmp_base="${TMPDIR:-/tmp}"
+  if ! dir_writable "${tmp_base}"; then
+    tmp_base="/tmp"
+  fi
+  runtime_root="${tmp_base%/}/nlm-chromium-$(id -u)"
+  if [[ -e "${runtime_root}" || -L "${runtime_root}" ]]; then
+    if [[ ! -d "${runtime_root}" || ! -O "${runtime_root}" || ! -w "${runtime_root}" || -L "${runtime_root}" ]]; then
+      runtime_root="$(mktemp -d "${tmp_base%/}/nlm-chromium-$(id -u).XXXXXX")"
+    fi
+  else
+    mkdir -p -m 0700 "${runtime_root}"
+  fi
+}
+
+ensure_xdg_dir() {
+  local var="$1" sub="$2" current
+  current="${!var:-}"
+  if [[ -z "${current}" ]] || ! dir_writable "${current}"; then
+    ensure_runtime_root
+    current="${runtime_root}/${sub}"
+    mkdir -p -m 0700 "${current}"
+    export "${var}=${current}"
+  fi
+}
+
+# Chromium's Crashpad handler creates DIR_CRASH_DUMPS under
+# ${CHROME_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}}/<product>/Crash Reports
+# even when --user-data-dir points elsewhere; under readOnlyRootFilesystem with
+# HOME=/home/ubuntu, Crashpad fails and Chromium aborts with SIGTRAP. Keep XDG
+# config/cache/data/state directories writable.
+ensure_xdg_dir XDG_CONFIG_HOME config
+ensure_xdg_dir XDG_CACHE_HOME cache
+ensure_xdg_dir XDG_DATA_HOME data
+ensure_xdg_dir XDG_STATE_HOME state
+if [[ -n "${CHROME_CONFIG_HOME:-}" ]] && ! dir_writable "${CHROME_CONFIG_HOME}"; then
+  export CHROME_CONFIG_HOME="${XDG_CONFIG_HOME}"
+fi
+
+process_uses_profile() {
+  local pid="$1" dir="${2%/}"
+  [[ -r "/proc/${pid}/cmdline" ]] || return 1
+  local arg prev=""
+  while IFS= read -r -d '' arg || [[ -n "${arg}" ]]; do
+    if [[ "${arg}" == "--user-data-dir=${dir}" || "${arg}" == "--user-data-dir=${dir}/" ]]; then
+      return 0
+    fi
+    if [[ "${prev}" == "--user-data-dir" && ( "${arg}" == "${dir}" || "${arg}" == "${dir}/" ) ]]; then
+      return 0
+    fi
+    prev="${arg}"
+  done <"/proc/${pid}/cmdline"
+  return 1
+}
+
+clear_stale_singleton_locks() {
+  local dir="${1%/}"
+  [[ -n "${dir}" && -d "${dir}" && -w "${dir}" ]] || return 0
+
+  local lock="${dir}/SingletonLock"
+  if [[ -L "${lock}" ]]; then
+    local target lock_host lock_pid cur_host
+    target="$(readlink "${lock}" 2>/dev/null || true)"
+    cur_host="$(hostname 2>/dev/null || uname -n 2>/dev/null || true)"
+    # Chromium stores SingletonLock as a symlink to "<hostname>-<pid>".
+    if [[ "${target}" == *-* ]]; then
+      lock_pid="${target##*-}"
+      lock_host="${target%-*}"
+      if [[ -n "${cur_host}" && "${lock_host}" == "${cur_host}" && "${lock_pid}" =~ ^[0-9]+$ ]] \
+        && kill -0 "${lock_pid}" 2>/dev/null \
+        && process_uses_profile "${lock_pid}" "${dir}"; then
+        return 0
+      fi
+    fi
+  fi
+
+  local entry
+  for entry in SingletonLock SingletonSocket SingletonCookie; do
+    if [[ -e "${dir}/${entry}" || -L "${dir}/${entry}" ]]; then
+      rm -f -- "${dir}/${entry}"
+    fi
+  done
+}
+
+# Remove stale Singleton* locks on the profile directory nlm is launching,
+# without reading or touching any other profile or state files.
+user_data_dir=""
+next_is_user_data_dir=0
+for arg in "$@"; do
+  if [[ "${next_is_user_data_dir}" -eq 1 ]]; then
+    user_data_dir="${arg}"
+    next_is_user_data_dir=0
+    continue
+  fi
+  case "${arg}" in
+    --) break ;;
+    --user-data-dir=*) user_data_dir="${arg#--user-data-dir=}" ;;
+    --user-data-dir) next_is_user_data_dir=1 ;;
+  esac
+done
+if [[ -n "${user_data_dir}" ]]; then
+  clear_stale_singleton_locks "${user_data_dir}"
+fi
 
 # Small pod /dev/shm (64 MiB by default) makes Chromium tabs crash.
 flags=(--disable-dev-shm-usage)
