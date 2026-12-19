@@ -26,7 +26,7 @@
 - `github-mcp-server-docker/`: dedicated GitHub MCP server image exposed through `mcp-proxy`.
 - `ansible-mcp-server-docker/`: dedicated Ansible MCP server image built from `vscode-ansible` and exposed through `mcp-proxy`.
 - `aws-mcp-server-docker/`: shared AWS MCP runtime with pinned EKS and Pricing servers exposed through `mcp-proxy`.
-- `notebooklm-mcp-docker/`: NotebookLM MCP CLI/server image.
+- `notebooklm-mcp-docker/`: NotebookLM MCP CLI/server image with Playwright-managed Chromium (`nlm-chromium` wrapper, `NLM_BROWSER_PATH`) for headless auth refresh and the `nlm-login-viewer` Xvfb/x11vnc/noVNC one-shot sign-in script.
 - `pulumi-workbench-docker/`: workbench image that installs `@pulumi/mcp-server` alongside Pulumi tooling.
 - `openai-codex-docker/config/config.toml`: Codex workbench defaults; this repo does not ship a repo-local Codex MCP server config beyond the example in `universal-workbench-docker/README.md`.
 - `google-gemini-docker/*/etc/gemini-cli/system-defaults.json`: Gemini CLI defaults such as vim mode, checkpointing, and sandbox behavior.
