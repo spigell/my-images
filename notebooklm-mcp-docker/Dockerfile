@@ -52,7 +52,12 @@ RUN install -d /usr/local/share/novnc; \
     ln -s /opt/websockify/bin/websockify /usr/local/bin/websockify
 
 COPY --chmod=0755 bin/nlm-chromium bin/nlm-login-viewer /usr/local/bin/
-COPY --chmod=0644 lib/nlm_viewer_auth.py /usr/local/lib/nlm-login-viewer/
+
+# The websockify auth plugin lives in the venv's site-packages so websockify
+# imports it however it is started, without PYTHONPATH.
+RUN --mount=type=bind,source=lib/nlm_viewer_auth.py,target=/tmp/nlm-viewer-lib/nlm_viewer_auth.py \
+    site_packages="$(/opt/websockify/bin/python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"; \
+    install -m 0644 /tmp/nlm-viewer-lib/nlm_viewer_auth.py "${site_packages}/nlm_viewer_auth.py"
 
 ENV NLM_BROWSER_PATH=/usr/local/bin/nlm-chromium \
     NLM_AUTH_STORAGE=file
@@ -68,10 +73,37 @@ RUN smoke_home="$(mktemp -d)"; \
     grep -F 'nlm-smoke' <<<"${dom}"; \
     command -v Xvfb x11vnc; \
     websockify --help >/dev/null; \
-    PYTHONPATH=/usr/local/lib/nlm-login-viewer NLM_VIEWER_PASSWORD=build-check \
-      /opt/websockify/bin/python -W ignore -c 'import nlm_viewer_auth; nlm_viewer_auth.EnvBasicHTTPAuth()'; \
     nlm-login-viewer --help; \
     rm -rf "${smoke_home}"
+
+# Build-time smoke test of the login viewer as the pod's runtime user (uid 1000,
+# HOME=/home/ubuntu). A stub `nlm` stands in for `nlm login`: it checks that
+# noVNC answers behind Basic auth, then exits so the viewer stops its helpers.
+# The pod's root filesystem is read-only, so fail on any file uid 1000 creates
+# outside /tmp and /dev/shm.
+RUN smoke_dir="$(mktemp -d)"; \
+    chmod 0755 "${smoke_dir}"; \
+    printf '%s\n' '#!/usr/bin/env bash' 'set -euo pipefail' \
+      '[[ "$1" == login ]]' \
+      'url="http://127.0.0.1:${NLM_VIEWER_PORT}/vnc.html"' \
+      'test "$(curl -s -o /dev/null -w "%{http_code}" "${url}")" = 401' \
+      'test "$(curl -s -o /dev/null -w "%{http_code}" -u "${NLM_VIEWER_USER}:${NLM_VIEWER_PASSWORD}" "${url}")" = 200' \
+      'test "$(curl -s -o /dev/null -w "%{http_code}" -u "${NLM_VIEWER_USER}:wrong" "${url}")" = 401' \
+      'echo "nlm stub: noVNC auth ok"' \
+      > "${smoke_dir}/nlm"; \
+    chmod 0755 "${smoke_dir}/nlm"; \
+    touch "${smoke_dir}/marker"; \
+    setpriv --reuid=1000 --regid=1000 --init-groups \
+      env -i PATH="/usr/bin:/bin" HOME=/home/ubuntu \
+      /opt/websockify/bin/python -I -W ignore -c 'import nlm_viewer_auth, websockify; print(nlm_viewer_auth.__file__)'; \
+    setpriv --reuid=1000 --regid=1000 --init-groups \
+      env -i PATH="${smoke_dir}:/usr/local/bin:/usr/bin:/bin" HOME=/home/ubuntu \
+      NLM_VIEWER_PASSWORD=build-check NLM_VIEWER_PORT=16080 NLM_VIEWER_VNC_PORT=15900 \
+      timeout 120 nlm-login-viewer; \
+    stray="$(find / -xdev \( -path /tmp -o -path /dev/shm -o -path /proc -o -path /sys \) -prune \
+      -o -user 1000 -newer "${smoke_dir}/marker" -print)"; \
+    if [[ -n "${stray}" ]]; then echo "viewer wrote outside /tmp: ${stray}" >&2; exit 1; fi; \
+    rm -rf "${smoke_dir}" /tmp/.X11-unix /tmp/.X*-lock
 
 EXPOSE 8000
 
