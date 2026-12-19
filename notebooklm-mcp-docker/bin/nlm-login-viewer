@@ -88,6 +88,93 @@ port_open() {
   (exec 3<>"/dev/tcp/$1/$2") 2>/dev/null
 }
 
+process_uses_profile() {
+  local pid="$1" dir="${2%/}"
+  [[ -r "/proc/${pid}/cmdline" ]] || return 1
+  local arg prev=""
+  while IFS= read -r -d '' arg || [[ -n "${arg}" ]]; do
+    if [[ "${arg}" == "--user-data-dir=${dir}" || "${arg}" == "--user-data-dir=${dir}/" ]]; then
+      return 0
+    fi
+    if [[ "${prev}" == "--user-data-dir" && ( "${arg}" == "${dir}" || "${arg}" == "${dir}/" ) ]]; then
+      return 0
+    fi
+    prev="${arg}"
+  done <"/proc/${pid}/cmdline"
+  return 1
+}
+
+clear_stale_singleton_locks() {
+  local dir="${1%/}"
+  [[ -n "${dir}" && -d "${dir}" && -w "${dir}" ]] || return 0
+
+  local lock="${dir}/SingletonLock"
+  if [[ -L "${lock}" ]]; then
+    local target lock_host lock_pid cur_host
+    target="$(readlink "${lock}" 2>/dev/null || true)"
+    cur_host="$(hostname 2>/dev/null || uname -n 2>/dev/null || true)"
+    # Chromium stores SingletonLock as a symlink to "<hostname>-<pid>".
+    if [[ "${target}" == *-* ]]; then
+      lock_pid="${target##*-}"
+      lock_host="${target%-*}"
+      if [[ -n "${cur_host}" && "${lock_host}" == "${cur_host}" && "${lock_pid}" =~ ^[0-9]+$ ]] \
+        && kill -0 "${lock_pid}" 2>/dev/null \
+        && process_uses_profile "${lock_pid}" "${dir}"; then
+        return 0
+      fi
+    fi
+  fi
+
+  local entry
+  for entry in SingletonLock SingletonSocket SingletonCookie; do
+    if [[ -e "${dir}/${entry}" || -L "${dir}/${entry}" ]]; then
+      rm -f -- "${dir}/${entry}"
+    fi
+  done
+}
+
+# Remove stale Singleton* locks on the Chromium profile nlm login will use,
+# before nlm's own is_profile_locked check runs. Never reads or deletes any
+# other file in the state directory.
+clear_login_profile_locks() {
+  local profile="${NLM_PROFILE:-default}"
+  local skip=0 next_is_profile=0 next_skip_value=0 arg
+  for arg in "$@"; do
+    if [[ "${next_is_profile}" -eq 1 ]]; then
+      profile="${arg}"
+      next_is_profile=0
+      continue
+    fi
+    if [[ "${next_skip_value}" -eq 1 ]]; then
+      next_skip_value=0
+      continue
+    fi
+    case "${arg}" in
+      --) break ;;
+      --check|--manual|-m) skip=1 ;;
+      --profile=*) profile="${arg#--profile=}" ;;
+      --profile|-p) next_is_profile=1 ;;
+      -p=*) profile="${arg#-p=}" ;;
+      -p?*) profile="${arg#-p}" ;;
+      --file|-f|--provider|--cdp-url|--storage) next_skip_value=1 ;;
+    esac
+  done
+  if [[ "${skip}" -eq 1 || -z "${profile}" || "${profile}" == "." || "${profile}" == ".." || "${profile}" == */* ]]; then
+    return 0
+  fi
+
+  local storage_dir="${NOTEBOOKLM_MCP_CLI_PATH:-${HOME:-}/.notebooklm-mcp-cli}"
+  [[ -n "${storage_dir}" && "${storage_dir}" != "/.notebooklm-mcp-cli" ]] || return 0
+
+  local profile_dir
+  if [[ "${profile}" == "default" && -d "${storage_dir}/chrome-profile" ]]; then
+    profile_dir="${storage_dir}/chrome-profile"
+  else
+    profile_dir="${storage_dir}/chrome-profiles/${profile}"
+  fi
+  clear_stale_singleton_locks "${profile_dir}"
+}
+
 Xvfb "${display}" -screen 0 "${geometry}x24" -nolisten tcp &
 pids+=("$!")
 wait_for "$!" "Xvfb" test -S "/tmp/.X11-unix/X${display#:}"
@@ -110,6 +197,8 @@ echo "nlm-login-viewer: sign in to Google within 5 minutes; nlm login is waiting
 
 export DISPLAY="${display}"
 export NLM_CHROMIUM_WINDOW_SIZE="${geometry/x/,}"
+
+clear_login_profile_locks "$@"
 
 status=0
 nlm login --storage file "$@" </dev/null || status=$?

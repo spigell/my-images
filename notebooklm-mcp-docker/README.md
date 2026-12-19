@@ -46,8 +46,11 @@ instead:
 | `/usr/local/share/novnc` | noVNC web client (`NOVNC_VERSION`) |
 | `/usr/local/bin/websockify` | websockify (`WEBSOCKIFY_VERSION`, installed without its optional deps) |
 
-The image build runs a smoke test: `nlm-chromium --version`, `nlm --version`, and
-a headless `--dump-dom` page render through the wrapper.
+The image build runs smoke tests for `nlm-chromium --version`, `nlm --version`,
+headless `--dump-dom` rendering, and an unprivileged (`uid 1000`, read-only
+`HOME=/home/ubuntu`, stale cross-pod `SingletonLock`) test of both
+`nlm-login-viewer --force` (real `nlm login` + noVNC Basic auth + Chromium
+DevTools `/json/version`) and direct headless `nlm-chromium` launch.
 
 ## Environment
 
@@ -67,9 +70,17 @@ Set in the image:
 
 The wrapper always adds `--disable-dev-shm-usage`. It adds `--no-sandbox` only
 when Chromium's sandbox cannot work: when the process runs as root (the image
-default) or when unprivileged user namespaces are blocked. All other arguments
-pass through unchanged, and the wrapper `exec`s the browser so nlm tracks the
-real browser PID.
+default) or when unprivileged user namespaces are blocked. When `XDG_CONFIG_HOME`,
+`XDG_CACHE_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` (or a set `CHROME_CONFIG_HOME`)
+are unset or not writable—such as in pods with `readOnlyRootFilesystem` and
+`HOME=/home/ubuntu`—it redirects them to private subdirectories under
+`${TMPDIR:-/tmp}/nlm-chromium-<uid>` so Chromium's Crashpad handler and helper
+libraries do not fail on a read-only home directory. When `--user-data-dir` is
+passed, it also removes stale `SingletonLock`, `SingletonSocket`, and
+`SingletonCookie` entries left by a dead process or another pod's hostname
+without touching any other profile files. All other arguments pass through
+unchanged, and the wrapper `exec`s the browser so nlm tracks the real browser
+PID.
 
 ## One-shot login with the noVNC viewer
 
@@ -91,12 +102,14 @@ Usage: NLM_VIEWER_PASSWORD=<secret> nlm-login-viewer [nlm login options...]
    timeout).
 
 The script starts Xvfb, then x11vnc on `127.0.0.1` only, then websockify/noVNC.
-websockify requires HTTP Basic auth for both the web page and the WebSocket. It
-then runs `nlm login --storage file` against the visible browser, with stdin
-closed so nlm asks no interactive questions. When nlm finishes, the script stops
-the helpers and exits with nlm's status. Extra arguments go to `nlm login`. For
-example, `--force` signs in again even when the saved session still works, and
-`--clear` switches Google accounts.
+websockify requires HTTP Basic auth for both the web page and the WebSocket.
+Right before launch, it removes any stale `SingletonLock`, `SingletonSocket`,
+and `SingletonCookie` entries from the Chromium profile `nlm login` will use
+(leaving all other state files untouched). It then runs `nlm login --storage file`
+against the visible browser, with stdin closed so nlm asks no interactive
+questions. When nlm finishes, the script stops the helpers and exits with nlm's
+status. Extra arguments go to `nlm login`. For example, `--force` signs in again
+even when the saved session still works, and `--clear` switches Google accounts.
 
 | Variable | Default | Effect |
 | --- | --- | --- |
