@@ -15,7 +15,7 @@ Use this skill when editing MCP-related images, wrappers, workflows, or docs in 
 - `github-mcp-server-docker/`: GitHub MCP server behind `mcp-proxy`.
 - `ansible-mcp-server-docker/`: Ansible MCP server build from `vscode-ansible`, exposed over HTTP through `mcp-proxy`.
 - `aws-mcp-server-docker/`: shared AWS EKS and Pricing MCP runtime with both pinned Python packages installed at build time.
-- `notebooklm-mcp-docker/`: NotebookLM MCP CLI/server image.
+- `notebooklm-mcp-docker/`: NotebookLM MCP CLI/server image with Chromium (`nlm-chromium`) and the `nlm-login-viewer` noVNC sign-in script.
 - `pulumi-workbench-docker/`: workbench image that installs `@pulumi/mcp-server`.
 - MCP-facing config and docs such as `universal-workbench-docker/README.md` and client defaults that point agents at these tools.
 

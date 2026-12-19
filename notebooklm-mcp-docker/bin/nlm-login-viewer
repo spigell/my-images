@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# One-shot NotebookLM sign-in through a noVNC viewer.
+# Starts Xvfb, x11vnc (localhost only) and websockify/noVNC behind HTTP Basic
+# auth, then runs `nlm login --storage file` in the visible Chromium. Exits
+# with nlm's status once login finishes, stopping every helper it started.
+set -euo pipefail
+
+usage() {
+  cat <<'USAGE'
+Usage: NLM_VIEWER_PASSWORD=<secret> nlm-login-viewer [nlm login options...]
+
+Extra options go to `nlm login --storage file`, e.g. --force, --clear, --profile NAME.
+Run `kubectl port-forward pod/<pod> 6080:6080`, then open
+http://127.0.0.1:6080/vnc.html?autoconnect=1&resize=scale and sign in as NLM_VIEWER_USER.
+
+Environment:
+  NLM_VIEWER_PASSWORD  required; Basic auth password for the viewer
+  NLM_VIEWER_USER      Basic auth user (default: nlm)
+  NLM_VIEWER_LISTEN    websockify bind address (default: 127.0.0.1)
+  NLM_VIEWER_PORT      websockify/noVNC port (default: 6080)
+  NLM_VIEWER_GEOMETRY  virtual screen size WxH (default: 1280x800)
+  NLM_VIEWER_DISPLAY   X display for Xvfb (default: :99)
+  NLM_VIEWER_VNC_PORT  x11vnc port on 127.0.0.1 (default: 5900)
+USAGE
+}
+
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+esac
+
+if [[ -z "${NLM_VIEWER_PASSWORD:-}" ]]; then
+  echo "nlm-login-viewer: NLM_VIEWER_PASSWORD must be set" >&2
+  usage >&2
+  exit 2
+fi
+
+export NLM_VIEWER_USER="${NLM_VIEWER_USER:-nlm}"
+if [[ "${NLM_VIEWER_USER}" == *:* ]]; then
+  echo "nlm-login-viewer: NLM_VIEWER_USER must not contain ':'" >&2
+  exit 2
+fi
+listen="${NLM_VIEWER_LISTEN:-127.0.0.1}"
+port="${NLM_VIEWER_PORT:-6080}"
+geometry="${NLM_VIEWER_GEOMETRY:-1280x800}"
+display="${NLM_VIEWER_DISPLAY:-:99}"
+vnc_port="${NLM_VIEWER_VNC_PORT:-5900}"
+novnc_dir="${NLM_VIEWER_NOVNC_DIR:-/usr/local/share/novnc}"
+
+if [[ ! "${geometry}" =~ ^[0-9]+x[0-9]+$ ]]; then
+  echo "nlm-login-viewer: NLM_VIEWER_GEOMETRY must look like 1280x800" >&2
+  exit 2
+fi
+
+pids=()
+cleanup() {
+  local pid
+  for pid in "${pids[@]}"; do
+    kill "${pid}" 2>/dev/null || true
+  done
+  for pid in "${pids[@]}"; do
+    wait "${pid}" 2>/dev/null || true
+  done
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# wait_for <pid> <description> <command...>: poll for up to 30 s.
+wait_for() {
+  local pid="$1" what="$2"
+  shift 2
+  local _
+  for _ in $(seq 1 60); do
+    if "$@" 2>/dev/null; then
+      return 0
+    fi
+    if ! kill -0 "${pid}" 2>/dev/null; then
+      echo "nlm-login-viewer: ${what} exited during startup" >&2
+      exit 1
+    fi
+    sleep 0.5
+  done
+  echo "nlm-login-viewer: timed out waiting for ${what}" >&2
+  exit 1
+}
+
+port_open() {
+  (exec 3<>"/dev/tcp/$1/$2") 2>/dev/null
+}
+
+Xvfb "${display}" -screen 0 "${geometry}x24" -nolisten tcp &
+pids+=("$!")
+wait_for "$!" "Xvfb" test -S "/tmp/.X11-unix/X${display#:}"
+
+x11vnc -display "${display}" -rfbport "${vnc_port}" -localhost -nopw \
+  -forever -shared -quiet &
+pids+=("$!")
+wait_for "$!" "x11vnc" port_open 127.0.0.1 "${vnc_port}"
+
+PYTHONPATH="/usr/local/lib/nlm-login-viewer${PYTHONPATH:+:${PYTHONPATH}}" \
+PYTHONWARNINGS=ignore \
+  websockify --web "${novnc_dir}" \
+    --auth-plugin nlm_viewer_auth.EnvBasicHTTPAuth --web-auth \
+    "${listen}:${port}" "127.0.0.1:${vnc_port}" &
+pids+=("$!")
+wait_for "$!" "websockify" port_open "${listen/0.0.0.0/127.0.0.1}" "${port}"
+
+echo "nlm-login-viewer: noVNC ready on ${listen}:${port} (user ${NLM_VIEWER_USER})"
+echo "nlm-login-viewer: open http://127.0.0.1:${port}/vnc.html?autoconnect=1&resize=scale"
+echo "nlm-login-viewer: sign in to Google within 5 minutes; nlm login is waiting"
+
+export DISPLAY="${display}"
+export NLM_CHROMIUM_WINDOW_SIZE="${geometry/x/,}"
+
+status=0
+nlm login --storage file "$@" </dev/null || status=$?
+echo "nlm-login-viewer: nlm login exited with status ${status}"
+exit "${status}"

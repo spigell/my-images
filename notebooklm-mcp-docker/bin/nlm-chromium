@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Chromium launcher used by notebooklm-mcp-cli through NLM_BROWSER_PATH.
+# It adds the flags an unprivileged Kubernetes pod needs and then execs the
+# browser, so the PID that nlm tracks is the browser itself.
+set -euo pipefail
+
+chrome="${NLM_CHROMIUM_BINARY:-/opt/nlm-chromium/chrome}"
+
+# Small pod /dev/shm (64 MiB by default) makes Chromium tabs crash.
+flags=(--disable-dev-shm-usage)
+
+# Chromium refuses to run as root with its sandbox. As non-root its sandbox
+# needs unprivileged user namespaces, which most pod security contexts block.
+# Only turn the sandbox off when one of those applies.
+if [[ "$(id -u)" -eq 0 ]] || ! unshare --user --map-root-user true >/dev/null 2>&1; then
+  flags+=(--no-sandbox)
+fi
+
+# nlm-login-viewer sets this so the visible browser fills the virtual screen.
+if [[ -n "${NLM_CHROMIUM_WINDOW_SIZE:-}" ]]; then
+  flags+=(--window-position=0,0 "--window-size=${NLM_CHROMIUM_WINDOW_SIZE}")
+fi
+
+exec "${chrome}" "${flags[@]}" "$@"
