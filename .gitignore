@@ -5,3 +5,5 @@ zmx/
 .COMMIT_MSG.txt
 
 .antigravitycli/
+__pycache__/
+*.pyc
