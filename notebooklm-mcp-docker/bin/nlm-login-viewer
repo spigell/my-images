@@ -97,7 +97,6 @@ x11vnc -display "${display}" -rfbport "${vnc_port}" -localhost -nopw \
 pids+=("$!")
 wait_for "$!" "x11vnc" port_open 127.0.0.1 "${vnc_port}"
 
-PYTHONPATH="/usr/local/lib/nlm-login-viewer${PYTHONPATH:+:${PYTHONPATH}}" \
 PYTHONWARNINGS=ignore \
   websockify --web "${novnc_dir}" \
     --auth-plugin nlm_viewer_auth.EnvBasicHTTPAuth --web-auth \
