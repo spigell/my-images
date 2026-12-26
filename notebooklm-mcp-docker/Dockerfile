@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.29
 
 ARG UNIVERSAL_WORKBENCH_IMAGE_TAG=sha-dev
-ARG NOTEBOOKLM_MCP_CLI_VERSION=0.20.3 # renovate: datasource=pypi depName=notebooklm-mcp-cli
+ARG NOTEBOOKLM_MCP_CLI_VERSION=0.21.3 # renovate: datasource=pypi depName=notebooklm-mcp-cli
 ARG PLAYWRIGHT_VERSION=1.66.1 # renovate: datasource=npm depName=playwright
 ARG NOVNC_VERSION=v1.7.0 # renovate: datasource=github-releases depName=novnc/noVNC
 ARG WEBSOCKIFY_VERSION=0.13.0 # renovate: datasource=pypi depName=websockify
