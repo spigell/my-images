@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1.29
 
-ARG MY_NODEJS_LIBS_TAG=v0.9.8 # renovate: datasource=github-tags depName=spigell/my-nodejs-libs
+ARG MY_NODEJS_LIBS_GIT_REF=v0.9.8 # renovate: datasource=github-tags depName=spigell/my-nodejs-libs
 ARG NODE_IMAGE_TAG=26.13.0-bookworm-slim # renovate: datasource=docker depName=node
 
 # The library source at the pinned tag. BuildKit fetches it itself; the
 # repository is public, so no credentials are needed.
 FROM scratch AS libs
-ARG MY_NODEJS_LIBS_TAG
-ADD https://github.com/spigell/my-nodejs-libs.git#${MY_NODEJS_LIBS_TAG} /
+ARG MY_NODEJS_LIBS_GIT_REF
+ADD https://github.com/spigell/my-nodejs-libs.git#${MY_NODEJS_LIBS_GIT_REF} /
 
 # Node matches the major the agent workbenches run (universal-workbench's
 # NODE_VERSION), because the pruned node_modules is copied into those images
@@ -50,10 +50,10 @@ RUN --mount=type=cache,target=/yarn-cache,sharing=locked \
 # paths in and run the wrapper on their own Node.
 FROM scratch
 
-ARG MY_NODEJS_LIBS_TAG
+ARG MY_NODEJS_LIBS_GIT_REF
 LABEL org.opencontainers.image.title="Agent usage proxy" \
       org.opencontainers.image.description="agent-usage-proxy from my-nodejs-libs, built for copying into agent workbench images" \
-      org.opencontainers.image.version="${MY_NODEJS_LIBS_TAG}" \
+      org.opencontainers.image.version="${MY_NODEJS_LIBS_GIT_REF}" \
       org.opencontainers.image.source="https://github.com/spigell/my-images" \
       org.opencontainers.image.url="https://github.com/spigell/my-images" \
       org.opencontainers.image.documentation="https://github.com/spigell/my-images/blob/main/agent-usage-proxy/README.md"

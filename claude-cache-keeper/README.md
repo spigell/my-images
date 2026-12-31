@@ -2,7 +2,7 @@
 
 A `busybox` image that carries `claude-cache-keeper` from
 [`spigell/my-nodejs-libs`](https://github.com/spigell/my-nodejs-libs), built
-from the git tag pinned by `MY_NODEJS_LIBS_TAG`. It keeps the prompt cache of
+from the git tag pinned by `MY_NODEJS_LIBS_GIT_REF`. It keeps the prompt cache of
 idle Claude Code zmx sessions warm.
 
 Unlike `agent-usage-proxy`, it is not baked into the workbench images. A pod
@@ -42,7 +42,8 @@ with `ok` only. See the library README for settings.
 
 1. Bump `version` in `my-nodejs-libs/package.json`, then push a `vX.Y.Z` tag on
    `main`. The build fetches the tag from GitHub, so it must exist first.
-2. Bump `MY_NODEJS_LIBS_TAG` here and `version` in
-   `.github/workflows/claude-cache-keeper-publish.yaml`.
+2. Renovate updates `MY_NODEJS_LIBS_GIT_REF` in `Dockerfile` and `version`
+   in `.github/workflows/claude-cache-keeper-publish.yaml` together (they must
+   match; if bumping manually, update both).
 3. Renovate bumps the image pin in the deployments (spigell `my-agents`
    Pulumi config, schukh `my-work-agents` Ansible vars).
