@@ -2,7 +2,7 @@
 
 A `scratch` image that carries `agent-usage-proxy` from
 [`spigell/my-nodejs-libs`](https://github.com/spigell/my-nodejs-libs), built
-from the git tag pinned by `MY_NODEJS_LIBS_TAG`. It is not runnable on its own
+from the git tag pinned by `MY_NODEJS_LIBS_GIT_REF`. It is not runnable on its own
 because it ships no Node. The Claude, Codex, and agy workbench images copy it
 in, the same way they consume `codex-binary` and `zmx-binary`:
 
@@ -42,7 +42,8 @@ same major as that image's `NODE_VERSION`.
 
 1. Bump `version` in `my-nodejs-libs/package.json`, then push a `vX.Y.Z` tag on
    `main`. The build fetches the tag from GitHub, so it must exist first.
-2. Bump `MY_NODEJS_LIBS_TAG` here and `version` in
-   `.github/workflows/agent-usage-proxy-publish.yaml`.
+2. Renovate updates `MY_NODEJS_LIBS_GIT_REF` in `Dockerfile` and `version`
+   in `.github/workflows/agent-usage-proxy-publish.yaml` together (they must
+   match; if bumping manually, update both).
 3. The publish workflow dispatches `agent-usage-proxy-updated`, which rebuilds
    the three agent workbench images.

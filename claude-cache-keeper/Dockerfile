@@ -1,14 +1,14 @@
 # syntax=docker/dockerfile:1.29
 
-ARG MY_NODEJS_LIBS_TAG=v0.9.7 # renovate: datasource=github-tags depName=spigell/my-nodejs-libs
+ARG MY_NODEJS_LIBS_GIT_REF=v0.9.8 # renovate: datasource=github-tags depName=spigell/my-nodejs-libs
 ARG NODE_IMAGE_TAG=26.13.0-bookworm-slim # renovate: datasource=docker depName=node
 ARG BUSYBOX_IMAGE_TAG=1.38.0 # renovate: datasource=docker depName=busybox
 
 # The library source at the pinned tag. BuildKit fetches it itself; the
 # repository is public, so no credentials are needed.
 FROM scratch AS libs
-ARG MY_NODEJS_LIBS_TAG
-ADD https://github.com/spigell/my-nodejs-libs.git#${MY_NODEJS_LIBS_TAG} /
+ARG MY_NODEJS_LIBS_GIT_REF
+ADD https://github.com/spigell/my-nodejs-libs.git#${MY_NODEJS_LIBS_GIT_REF} /
 
 FROM node:${NODE_IMAGE_TAG} AS build
 SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
@@ -43,10 +43,10 @@ RUN --mount=type=cache,target=/yarn-cache,sharing=locked \
 # image's Node and zmx, so it always talks to the zmx the sessions run under.
 FROM busybox:${BUSYBOX_IMAGE_TAG}
 
-ARG MY_NODEJS_LIBS_TAG
+ARG MY_NODEJS_LIBS_GIT_REF
 LABEL org.opencontainers.image.title="Claude cache keeper" \
       org.opencontainers.image.description="claude-cache-keeper from my-nodejs-libs, copied into Claude workbench pods by an init container" \
-      org.opencontainers.image.version="${MY_NODEJS_LIBS_TAG}" \
+      org.opencontainers.image.version="${MY_NODEJS_LIBS_GIT_REF}" \
       org.opencontainers.image.source="https://github.com/spigell/my-images" \
       org.opencontainers.image.url="https://github.com/spigell/my-images" \
       org.opencontainers.image.documentation="https://github.com/spigell/my-images/blob/main/claude-cache-keeper/README.md"
