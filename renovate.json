@@ -3,7 +3,9 @@
   "extends": [
     "github>spigell/my-renovate",
     "github>spigell/my-renovate//presets/dockerfile-managers",
-    "github>spigell/my-renovate//presets/workflow-managers"
+    "github>spigell/my-renovate//presets/workflow-managers",
+    "github>spigell/my-renovate//presets/platform-versions",
+    "github>spigell/my-renovate//presets/tool-versions"
   ],
   "commitMessageExtra": "",
 
@@ -12,26 +14,6 @@
       "enabled": false,
       "matchPackageNames": ["/ghcr.io/spigell/*/"],
       "description": "Images built in this repository already propagate new tags through dispatch workflows; Renovate updates to those same images here would duplicate rebuild churn; source: https://github.com/spigell/my-images/commit/58e2a5fd1bbe3f26264566a36092752848cdbdc5; review after: 2027-02-26"
-    },
-    {
-      "enabled": false,
-      "matchDepNames": ["sparfenyuk/mcp-proxy", "ghcr.io/sparfenyuk/mcp-proxy"],
-      "description": "mcp-proxy releases can change its runtime behavior, so upgrades are applied manually after review; review after: 2027-02-01"
-    },
-    {
-      "enabled": true,
-      "matchDepNames": ["werf/werf"],
-      "allowedVersions": "/^2\\.31\\.1$/"
-    },
-    {
-      "enabled": false,
-      "matchDepNames": ["@commitlint/cli"],
-      "allowedVersions": "/^19\\.5\\.0$/"
-    },
-    {
-      "enabled": false,
-      "matchDepNames": ["yamllint"],
-      "allowedVersions": "/^1\\.35\\.1$/"
     },
     {
       "matchDepNames": [
@@ -53,10 +35,6 @@
       "matchDepNames": ["neurosnap/zmx"],
       "automerge": false,
       "minimumReleaseAge": "14 days"
-    },
-    {
-      "matchDepNames": ["sonirico/mcp-shell"],
-      "allowedVersions": "/^v0\\.7\\.0$/"
     },
     {
       "matchDepNames": [
@@ -175,14 +153,6 @@
       "matchDepNames": ["actions/runner"],
       "groupName": "github-runners",
       "branchTopic": "github-runners-deps"
-    },
-    {
-      "matchDepNames": ["google-cloud-sdk"],
-      "allowedVersions": "/^581\\.0\\.0$/"
-    },
-    {
-      "matchDepNames": ["helm/helm"],
-      "allowedVersions": "/^3\\.19\\.5$/"
     }
   ]
 }
