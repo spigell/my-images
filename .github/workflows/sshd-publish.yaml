@@ -34,12 +34,13 @@ concurrency:
 
 jobs:
   # The LinuxServer base tag is the image version: version-10.3_p1-r2 gives
-  # 10.3.1. A commit sha, the former version, cannot be ordered.
+  # 10.3.1. A commit sha, the former version, cannot be ordered. The release has
+  # no upstream_url: LinuxServer release tags add a -ls<number> build suffix that
+  # this base tag does not name, so there is no exact release page to link.
   resolve-openssh-version:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
-      upstream_tag: ${{ steps.version.outputs.upstream_tag }}
     steps:
       - uses: actions/checkout@v7
       - id: version
@@ -52,10 +53,7 @@ jobs:
           fi
           version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
           echo "OPENSSH_SERVER_IMAGE_TAG ${tag} gives version ${version}"
-          {
-            echo "version=${version}"
-            echo "upstream_tag=${tag#version-}"
-          } >> "$GITHUB_OUTPUT"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
 
   resolve-zmx-tag:
     runs-on: ubuntu-latest
@@ -138,6 +136,5 @@ jobs:
           build_tag: ${{ needs.build-sshd-workbench.outputs.build-tag }}
           version: ${{ needs.build-sshd-workbench.outputs.version }}
           notes_file: sshd-docker/CHANGELOG.md
-          upstream_url: https://github.com/linuxserver/docker-openssh-server/releases?q=${{ needs.resolve-openssh-version.outputs.upstream_tag }}
           rebuild_note: "Rebuilt on `zmx-binary:${{ needs.resolve-zmx-tag.outputs.tag }}` and `debug-sre-workbench:${{ needs.resolve-sre-toolset-tag.outputs.tag }}`."
           github_token: ${{ github.token }}
