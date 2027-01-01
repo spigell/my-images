@@ -45,7 +45,8 @@ runs:
         }
 
         async function fetchBearer() {
-          const auth = Buffer.from(`${owner}:${ghcrToken}`).toString('base64');
+          // GHCR authenticates the token as the workflow actor, not the image owner.
+          const auth = Buffer.from(`${env.GITHUB_ACTOR}:${ghcrToken}`).toString('base64');
           const url = `https://ghcr.io/token?service=ghcr.io&scope=repository:${owner}/${image}:pull`;
           const { data } = await get(url, { headers: { Authorization: `Basic ${auth}` } });
           const json = JSON.parse(data);
