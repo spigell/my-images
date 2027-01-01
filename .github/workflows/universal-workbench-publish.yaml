@@ -3,9 +3,12 @@ name: Build and Publish Universal Workbench
 on:
   repository_dispatch:
     types: [zmx-binary-updated]
+  pull_request:
+    paths:
+      - 'universal-workbench-docker/**'
+      - '.github/workflows/universal-workbench-publish.yaml'
   push:
-    branches-ignore:
-      - 'renovate/**'
+    branches: [main]
     paths:
       - 'universal-workbench-docker/**'
       - '.github/workflows/universal-workbench-publish.yaml'
@@ -17,8 +20,12 @@ on:
         type: string
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   resolve-zmx-tag:
@@ -34,15 +41,16 @@ jobs:
           image: zmx-binary
           payload_tag: ${{ github.event.client_payload.zmx_tag }}
           input_tag: ${{ inputs.zmx_tag }}
-          ghcr_token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+          ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
 
   build-universal-workbench:
     needs:
       - resolve-zmx-tag
     uses: spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main
     secrets:
-      gh-token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+      gh-token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || '' }}
     with:
+      dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: universal-workbench
       context: ./universal-workbench-docker
       version: '1.7.1'
@@ -52,6 +60,7 @@ jobs:
         shared=./shared
 
   trigger-downstreams:
+    if: github.ref == 'refs/heads/main'
     needs:
       - build-universal-workbench
     runs-on: ubuntu-latest

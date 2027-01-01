@@ -24,7 +24,7 @@ Use these instructions when editing MCP-related images, wrappers, workflows, or 
 
 ### Workflow patterns
 - Universal-workbench-based MCP images usually resolve `UNIVERSAL_WORKBENCH_TAG` via `.github/actions/resolve-ghcr-tag`.
-- Standalone server images without upstream image dependencies can publish from `push` plus `workflow_dispatch` only, as `github-mcp-server-publish.yaml` does.
+- Standalone server images without upstream image dependencies omit `repository_dispatch`, as `github-mcp-server-publish.yaml` does. They still build on pull requests and publish only on `main`.
 - Only add `build-contexts: shared=./shared` when the Dockerfile actually consumes repo helper scripts from `shared/`.
 - When an MCP tool version changes, update the Dockerfile ARG/default, matching workflow `version`, and any emitted labels or README examples in the same change.
 

@@ -4,9 +4,12 @@ run-name: "${{ github.event.client_payload.message || (github.event_name == 'rep
 on:
   repository_dispatch:
     types: [universal-workbench-updated, agent-usage-proxy-updated]
+  pull_request:
+    paths:
+      - 'claude-code-docker/**'
+      - '.github/workflows/claude-code-publish.yaml'
   push:
-    branches-ignore:
-      - 'renovate/**'
+    branches: [main]
     paths:
       - 'claude-code-docker/**'
       - '.github/workflows/claude-code-publish.yaml'
@@ -22,8 +25,12 @@ on:
         type: string
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   resolve-universal-tag:
@@ -39,7 +46,7 @@ jobs:
           image: universal-workbench
           payload_tag: ${{ github.event.client_payload.universal_tag }}
           input_tag: ${{ inputs.universal_tag }}
-          ghcr_token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+          ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
 
   # Absent from a universal-workbench dispatch, so it falls back to the latest
   # published proxy; an agent-usage-proxy dispatch carries the new tag.
@@ -56,7 +63,7 @@ jobs:
           image: agent-usage-proxy
           payload_tag: ${{ github.event.client_payload.agent_usage_proxy_tag }}
           input_tag: ${{ inputs.agent_usage_proxy_tag }}
-          ghcr_token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+          ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
 
   build-claude-workbench:
     needs:
@@ -64,8 +71,9 @@ jobs:
       - resolve-agent-usage-proxy-tag
     uses: spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main
     secrets:
-      gh-token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+      gh-token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || '' }}
     with:
+      dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: claude-code-workbench
       context: ./claude-code-docker
       version: 2.1.332 # renovate: datasource=npm depName=@anthropic-ai/claude-code
@@ -74,6 +82,7 @@ jobs:
         AGENT_USAGE_PROXY_IMAGE_TAG=${{ needs.resolve-agent-usage-proxy-tag.outputs.tag }}
 
   trigger-downstreams:
+    if: github.ref == 'refs/heads/main'
     needs: build-claude-workbench
     runs-on: ubuntu-latest
     steps:

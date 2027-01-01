@@ -4,9 +4,12 @@ run-name: "${{ github.event.client_payload.message || (github.event_name == 'rep
 on:
   repository_dispatch:
     types: [zmx-binary-updated, debug-sre-workbench-updated]
+  pull_request:
+    paths:
+      - 'sshd-docker/**'
+      - '.github/workflows/sshd-publish.yaml'
   push:
-    branches-ignore:
-      - 'renovate/**'
+    branches: [main]
     paths:
       - 'sshd-docker/**'
       - '.github/workflows/sshd-publish.yaml'
@@ -22,8 +25,12 @@ on:
         type: string
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   resolve-zmx-tag:
@@ -39,7 +46,7 @@ jobs:
           image: zmx-binary
           payload_tag: ${{ github.event.client_payload.zmx_tag }}
           input_tag: ${{ inputs.zmx_tag }}
-          ghcr_token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+          ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
 
   resolve-sre-toolset-tag:
     runs-on: ubuntu-latest
@@ -54,7 +61,7 @@ jobs:
           image: debug-sre-workbench
           payload_tag: ${{ github.event.client_payload.debug_sre_tag }}
           input_tag: ${{ inputs.sre_toolset_tag }}
-          ghcr_token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+          ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
 
   build-sshd-workbench:
     needs:
@@ -62,8 +69,9 @@ jobs:
       - resolve-sre-toolset-tag
     uses: spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main
     secrets:
-      gh-token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+      gh-token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || '' }}
     with:
+      dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: openssh-server
       context: ./sshd-docker
       version: ${{ github.sha }}
@@ -74,6 +82,7 @@ jobs:
         shared=./shared
 
   trigger-downstreams:
+    if: github.ref == 'refs/heads/main'
     needs:
       - build-sshd-workbench
     runs-on: ubuntu-latest

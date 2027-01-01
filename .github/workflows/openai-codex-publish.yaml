@@ -4,9 +4,12 @@ run-name: "${{ github.event.client_payload.message || (github.event_name == 'rep
 on:
   repository_dispatch:
     types: [universal-workbench-updated, agent-usage-proxy-updated]
+  pull_request:
+    paths:
+      - 'openai-codex-docker/**'
+      - '.github/workflows/openai-codex-publish.yaml'
   push:
-    branches-ignore:
-      - 'renovate/**'
+    branches: [main]
     paths:
       - 'openai-codex-docker/**'
       - '.github/workflows/openai-codex-publish.yaml'
@@ -22,8 +25,12 @@ on:
         type: string
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   resolve-universal-tag:
@@ -39,16 +46,30 @@ jobs:
           image: universal-workbench
           payload_tag: ${{ github.event.client_payload.universal_tag }}
           input_tag: ${{ inputs.universal_tag }}
-          ghcr_token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+          ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
 
   build-codex-binary:
     uses: spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main
     secrets:
-      gh-token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+      gh-token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || '' }}
     with:
+      dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: codex-binary
       context: ./openai-codex-docker/codex-binary
       version: v0.172.0 # renovate: datasource=github-releases depName=spigell-codex-binary packageName=openai/codex
+
+  resolve-published-codex-binary-tag:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.published-tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/resolve-ghcr-tag
+        id: published-tag
+        with:
+          owner: ${{ github.repository_owner }}
+          image: codex-binary
+          ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
 
   # Absent from a universal-workbench dispatch, so it falls back to the latest
   # published proxy; an agent-usage-proxy dispatch carries the new tag.
@@ -65,26 +86,29 @@ jobs:
           image: agent-usage-proxy
           payload_tag: ${{ github.event.client_payload.agent_usage_proxy_tag }}
           input_tag: ${{ inputs.agent_usage_proxy_tag }}
-          ghcr_token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+          ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
 
   build-codex:
     needs:
       - resolve-universal-tag
       - resolve-agent-usage-proxy-tag
       - build-codex-binary
+      - resolve-published-codex-binary-tag
     uses: spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main
     secrets:
-      gh-token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+      gh-token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || '' }}
     with:
+      dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: codex-workbench
       context: ./openai-codex-docker
       version: ${{ needs.build-codex-binary.outputs.version }}
       build-args: |
-        CODEX_BINARY_IMAGE_TAG=${{ needs.build-codex-binary.outputs.sha-tag }}@${{ needs.build-codex-binary.outputs.digest }}
+        CODEX_BINARY_IMAGE_TAG=${{ github.ref == 'refs/heads/main' && format('{0}@{1}', needs.build-codex-binary.outputs.sha-tag, needs.build-codex-binary.outputs.digest) || needs.resolve-published-codex-binary-tag.outputs.tag }}
         UNIVERSAL_WORKBENCH_IMAGE_TAG=${{ needs.resolve-universal-tag.outputs.tag }}
         AGENT_USAGE_PROXY_IMAGE_TAG=${{ needs.resolve-agent-usage-proxy-tag.outputs.tag }}
 
   trigger-downstreams:
+    if: github.ref == 'refs/heads/main'
     needs: build-codex
     runs-on: ubuntu-latest
     steps:
