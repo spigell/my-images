@@ -5,6 +5,7 @@
     "github>spigell/my-renovate//presets/dockerfile-managers",
     "github>spigell/my-renovate//presets/workflow-managers",
     "github>spigell/my-renovate//presets/platform-versions",
+    "github>spigell/my-renovate//presets/language-versions",
     "github>spigell/my-renovate//presets/tool-versions"
   ],
   "commitMessageExtra": "",
