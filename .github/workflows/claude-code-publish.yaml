@@ -76,7 +76,8 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: claude-code-workbench
       context: ./claude-code-docker
-      version: 2.1.332 # renovate: datasource=npm depName=@anthropic-ai/claude-code
+      version: 2.1.358 # renovate: datasource=npm depName=@anthropic-ai/claude-code
+      build-number: ${{ github.run_number }}
       build-args: |
         UNIVERSAL_WORKBENCH_IMAGE_TAG=${{ needs.resolve-universal-tag.outputs.tag }}
         AGENT_USAGE_PROXY_IMAGE_TAG=${{ needs.resolve-agent-usage-proxy-tag.outputs.tag }}
@@ -91,4 +92,25 @@ jobs:
         with:
           token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
           event-type: claude-code-workbench-updated
-          client-payload: '{"claude_tag":"${{ needs.build-claude-workbench.outputs.sha-tag }}"}'
+          client-payload: '{"claude_tag":"${{ needs.build-claude-workbench.outputs.build-tag }}"}'
+
+  publish-release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-universal-tag
+      - resolve-agent-usage-proxy-tag
+      - build-claude-workbench
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: claude-code-workbench
+          build_tag: ${{ needs.build-claude-workbench.outputs.build-tag }}
+          version: ${{ needs.build-claude-workbench.outputs.version }}
+          notes_file: claude-code-docker/CHANGELOG.md
+          upstream_url: https://github.com/anthropics/claude-code/releases/tag/v${{ needs.build-claude-workbench.outputs.version }}
+          rebuild_note: "Rebuilt on `universal-workbench:${{ needs.resolve-universal-tag.outputs.tag }}` and `agent-usage-proxy:${{ needs.resolve-agent-usage-proxy-tag.outputs.tag }}`."
+          github_token: ${{ github.token }}

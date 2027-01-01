@@ -28,3 +28,9 @@ srt --help
 ## Docker Compose
 
 The included `docker-compose.yaml` builds the primary Claude Code image.
+
+## Versioned builds and release notes
+
+Like `agy-workbench`, `main` builds publish ordered `<version>-r<number>` tags and a GitHub Release
+`claude-code-workbench-<version>-r<number>` from the newest section of `CHANGELOG.md`; add a
+`## <version> (from <previous version>)` section whenever `CLAUDE_CODE_VERSION` changes.
