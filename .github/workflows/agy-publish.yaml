@@ -4,9 +4,12 @@ run-name: "${{ github.event.client_payload.message || (github.event_name == 'rep
 on:
   repository_dispatch:
     types: [universal-workbench-updated, agent-usage-proxy-updated]
+  pull_request:
+    paths:
+      - 'agy-docker/**'
+      - '.github/workflows/agy-publish.yaml'
   push:
-    branches-ignore:
-      - 'renovate/**'
+    branches: [main]
     paths:
       - 'agy-docker/**'
       - '.github/workflows/agy-publish.yaml'
@@ -22,8 +25,12 @@ on:
         type: string
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   resolve-universal-tag:
@@ -39,7 +46,7 @@ jobs:
           image: universal-workbench
           payload_tag: ${{ github.event.client_payload.universal_tag }}
           input_tag: ${{ inputs.universal_tag }}
-          ghcr_token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+          ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
 
   # Absent from a universal-workbench dispatch, so it falls back to the latest
   # published proxy; an agent-usage-proxy dispatch carries the new tag.
@@ -56,7 +63,7 @@ jobs:
           image: agent-usage-proxy
           payload_tag: ${{ github.event.client_payload.agent_usage_proxy_tag }}
           input_tag: ${{ inputs.agent_usage_proxy_tag }}
-          ghcr_token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+          ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
 
   build-agy-workbench:
     needs:
@@ -64,11 +71,32 @@ jobs:
       - resolve-agent-usage-proxy-tag
     uses: spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main
     secrets:
-      gh-token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+      gh-token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || '' }}
     with:
+      dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: agy-workbench
       context: ./agy-docker
-      version: 1.5.19 # renovate: datasource=github-tags depName=google-antigravity/antigravity-cli
+      version: 1.6.4 # renovate: datasource=github-tags depName=google-antigravity/antigravity-cli
+      build-number: ${{ github.run_number }}
       build-args: |
         UNIVERSAL_WORKBENCH_IMAGE_TAG=${{ needs.resolve-universal-tag.outputs.tag }}
         AGENT_USAGE_PROXY_IMAGE_TAG=${{ needs.resolve-agent-usage-proxy-tag.outputs.tag }}
+
+  publish-release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-universal-tag
+      - resolve-agent-usage-proxy-tag
+      - build-agy-workbench
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: agy-workbench
+          build_tag: ${{ needs.build-agy-workbench.outputs.build-tag }}
+          notes_file: agy-docker/RELEASE_NOTES.md
+          rebuild_note: "Rebuilt on `universal-workbench:${{ needs.resolve-universal-tag.outputs.tag }}` and `agent-usage-proxy:${{ needs.resolve-agent-usage-proxy-tag.outputs.tag }}`."
+          github_token: ${{ github.token }}

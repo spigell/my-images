@@ -4,9 +4,13 @@ run-name: "${{ github.event.client_payload.message || (github.event_name == 'rep
 on:
   repository_dispatch:
     types: [debug-sre-workbench-updated]
+  pull_request:
+    paths:
+      - 'pulumi-workbench-docker/**'
+      - 'pulumi-talos-cluster-workbench-docker/**'
+      - '.github/workflows/pulumi-workbench-publish.yaml'
   push:
-    branches-ignore:
-      - 'renovate/**'
+    branches: [main]
     paths:
       - 'pulumi-workbench-docker/**'
       - 'pulumi-talos-cluster-workbench-docker/**'
@@ -20,7 +24,11 @@ on:
 
 permissions:
   contents: read
-  packages: write
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   resolve-debug-sre-tag:
@@ -36,33 +44,51 @@ jobs:
           image: debug-sre-workbench
           payload_tag: ${{ github.event.client_payload.debug_sre_tag }}
           input_tag: ${{ inputs.debug_sre_tag }}
-          ghcr_token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+          ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
 
   build-pulumi-workbench:
     needs: resolve-debug-sre-tag
     uses: spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main
     secrets:
-      gh-token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+      gh-token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || '' }}
     with:
+      dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: pulumi-workbench
       context: ./pulumi-workbench-docker
       version: 3.252.0 # renovate: datasource=github-releases depName=pulumi/pulumi
       build-args: |
         DEBUG_SRE_IMAGE_TAG=${{ needs.resolve-debug-sre-tag.outputs.tag }}
 
+  resolve-published-pulumi-workbench-tag:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.published-tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/resolve-ghcr-tag
+        id: published-tag
+        with:
+          owner: ${{ github.repository_owner }}
+          image: pulumi-workbench
+          ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
+
   build-pulumi-talos-cluster-workbench:
-    needs: build-pulumi-workbench
+    needs:
+      - build-pulumi-workbench
+      - resolve-published-pulumi-workbench-tag
     uses: spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main
     secrets:
-      gh-token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+      gh-token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || '' }}
     with:
+      dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: pulumi-talos-cluster-workbench
       context: ./pulumi-talos-cluster-workbench-docker
       version: ${{ needs.build-pulumi-workbench.outputs.version }}
       build-args: |
-        PULUMI_WORKBENCH_IMAGE_TAG=${{ needs.build-pulumi-workbench.outputs.sha-tag }}
+        PULUMI_WORKBENCH_IMAGE_TAG=${{ github.ref == 'refs/heads/main' && needs.build-pulumi-workbench.outputs.sha-tag || needs.resolve-published-pulumi-workbench-tag.outputs.tag }}
 
   trigger-downstreams:
+    if: github.ref == 'refs/heads/main'
     needs:
       - build-pulumi-workbench
       - build-pulumi-talos-cluster-workbench

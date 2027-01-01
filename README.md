@@ -5,6 +5,22 @@
 Renovate is now run centrally from `my-renovate`; this repository no longer owns
 the scheduled Renovate workflow or the shared Renovate configuration file.
 
+Pull requests that change an image or its publish workflow build that image without
+publishing it. Pushes to `main` publish and trigger downstream image builds.
+Manual runs on other branches build without publishing. New commits cancel older
+runs for the same pull request; main runs continue. The Codex and Pulumi two-image
+pull request checks build the second image from the newest published first image,
+so they do not verify both changed images together. Fork pull requests may fail
+if they cannot access an upstream image. Merging a change to every publish
+workflow file triggers one direct build and publish per image on `main`;
+downstream dispatches can trigger additional builds.
+
+`agy-workbench` also publishes ordered `<version>-r<number>` build tags alongside
+`<version>-latest` and `<version>-<sha>`, and creates a GitHub Release tagged
+`agy-workbench-<version>-r<number>` on `main` (from `agy-docker/RELEASE_NOTES.md`
+on push, or a one-line rebuild note on dispatch) so Renovate can display image
+changelogs in downstream pull requests.
+
 ## Available images
 
 | Image directory | Base image | Extends with | Browse |

@@ -4,9 +4,12 @@ run-name: "${{ github.event.client_payload.message || (github.event_name == 'rep
 on:
   repository_dispatch:
     types: [universal-workbench-updated]
+  pull_request:
+    paths:
+      - 'google-gemini-docker/**'
+      - '.github/workflows/google-gemini-publish.yaml'
   push:
-    branches-ignore:
-      - 'renovate/**'
+    branches: [main]
     paths:
       - 'google-gemini-docker/**'
       - '.github/workflows/google-gemini-publish.yaml'
@@ -26,8 +29,12 @@ on:
         type: string
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   resolve-universal-tag:
@@ -43,15 +50,16 @@ jobs:
           image: universal-workbench
           payload_tag: ${{ github.event.client_payload.universal_tag }}
           input_tag: ${{ inputs.universal_tag }}
-          ghcr_token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+          ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
 
   build-gemini-workbench:
     needs:
       - resolve-universal-tag
     uses: spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main
     secrets:
-      gh-token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+      gh-token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || '' }}
     with:
+      dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: google-gemini-workbench
       context: ./google-gemini-docker/google
       version: 0.67.0 # renovate: datasource=npm depName=@google/gemini-cli
@@ -65,8 +73,9 @@ jobs:
       - resolve-universal-tag
     uses: spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main
     secrets:
-      gh-token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+      gh-token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || '' }}
     with:
+      dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: spigell-gemini-workbench
       context: ./google-gemini-docker/spigell
       version: ${{ inputs.gemini_cli_version || 'v0.39.0-spigell.0' }}
@@ -79,6 +88,7 @@ jobs:
         shared=./shared
 
   trigger-downstreams:
+    if: github.ref == 'refs/heads/main'
     needs:
       - build-gemini-workbench
       - build-spigell-gemini-workbench

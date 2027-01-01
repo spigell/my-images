@@ -4,9 +4,12 @@ run-name: "${{ github.event.client_payload.message || format('{0}: repository_di
 on:
   repository_dispatch:
     types: [gemini-workbench-updated]
+  pull_request:
+    paths:
+      - 'github-runner-docker/**'
+      - '.github/workflows/github-runner-publish-gemini.yaml'
   push:
-    branches-ignore:
-      - 'renovate/**'
+    branches: [main]
     paths:
       - 'github-runner-docker/**'
       - '.github/workflows/github-runner-publish-gemini.yaml'
@@ -22,11 +25,15 @@ on:
         type: string
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
+  packages: read
 
 env:
   runner_version: '2.339.1' # renovate: datasource=github-releases depName=actions/runner
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   resolve-base-tags:
@@ -44,7 +51,7 @@ jobs:
           image: google-gemini-workbench
           payload_tag: ${{ github.event.client_payload.gemini_tag }}
           input_tag: ${{ inputs.gemini_tag }}
-          ghcr_token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+          ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
       - uses: ./.github/actions/resolve-ghcr-tag
         id: spigell-tag
         with:
@@ -52,7 +59,7 @@ jobs:
           image: spigell-gemini-workbench
           payload_tag: ${{ github.event.client_payload.spigell_gemini_workbench_tag }}
           input_tag: ${{ inputs.spigell_gemini_tag }}
-          ghcr_token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+          ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
       - id: version-config
         run: echo "runner_version=${{ env.runner_version }}" >> "$GITHUB_OUTPUT"
 
@@ -61,8 +68,9 @@ jobs:
       - resolve-base-tags
     uses: spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main
     secrets:
-      gh-token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+      gh-token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || '' }}
     with:
+      dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: google-gemini-github-runner
       context: ./github-runner-docker
       version: ${{ needs.resolve-base-tags.outputs.google_tag }}
@@ -78,8 +86,9 @@ jobs:
       - resolve-base-tags
     uses: spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main
     secrets:
-      gh-token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+      gh-token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || '' }}
     with:
+      dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: spigell-gemini-github-runner
       context: ./github-runner-docker
       version: ${{ needs.resolve-base-tags.outputs.spigell_tag }}
