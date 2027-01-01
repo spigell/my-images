@@ -53,5 +53,25 @@ jobs:
       image-name: aws-mcp-server
       context: ./aws-mcp-server-docker
       version: v0.1.0
+      build-number: ${{ github.run_number }}
       build-args: |
         UNIVERSAL_WORKBENCH_IMAGE_TAG=${{ needs.resolve-universal-tag.outputs.tag }}
+
+  publish-release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-universal-tag
+      - build-aws-mcp-server
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: aws-mcp-server
+          build_tag: ${{ needs.build-aws-mcp-server.outputs.build-tag }}
+          version: ${{ needs.build-aws-mcp-server.outputs.version }}
+          notes_file: aws-mcp-server-docker/CHANGELOG.md
+          rebuild_note: "Rebuilt on `universal-workbench:${{ needs.resolve-universal-tag.outputs.tag }}`."
+          github_token: ${{ github.token }}

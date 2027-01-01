@@ -52,5 +52,25 @@ jobs:
       image-name: mcp-google-service
       context: ./mcp-google-service-docker
       version: 0.1.0
+      build-number: ${{ github.run_number }}
       build-args: |
         UNIVERSAL_WORKBENCH_IMAGE_TAG=${{ needs.resolve-universal-tag.outputs.tag }}
+
+  publish-release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-universal-tag
+      - build-mcp-google-service
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: mcp-google-service
+          build_tag: ${{ needs.build-mcp-google-service.outputs.build-tag }}
+          version: ${{ needs.build-mcp-google-service.outputs.version }}
+          notes_file: mcp-google-service-docker/CHANGELOG.md
+          rebuild_note: "Rebuilt on `universal-workbench:${{ needs.resolve-universal-tag.outputs.tag }}`."
+          github_token: ${{ github.token }}

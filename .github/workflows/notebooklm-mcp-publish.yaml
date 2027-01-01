@@ -54,5 +54,26 @@ jobs:
       image-name: notebooklm-mcp
       context: ./notebooklm-mcp-docker
       version: v0.20.3 # renovate: datasource=pypi depName=notebooklm-mcp-cli
+      build-number: ${{ github.run_number }}
       build-args: |
         UNIVERSAL_WORKBENCH_IMAGE_TAG=${{ needs.resolve-universal-tag.outputs.tag }}
+
+  publish-release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-universal-tag
+      - build-notebooklm-mcp
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: notebooklm-mcp
+          build_tag: ${{ needs.build-notebooklm-mcp.outputs.build-tag }}
+          version: ${{ needs.build-notebooklm-mcp.outputs.version }}
+          notes_file: notebooklm-mcp-docker/CHANGELOG.md
+          upstream_url: https://github.com/jacob-bd/gemini-notebook-mcp-cli/releases/tag/${{ needs.build-notebooklm-mcp.outputs.version }}
+          rebuild_note: "Rebuilt on `universal-workbench:${{ needs.resolve-universal-tag.outputs.tag }}`."
+          github_token: ${{ github.token }}

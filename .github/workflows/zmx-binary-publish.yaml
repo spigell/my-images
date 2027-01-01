@@ -32,6 +32,7 @@ jobs:
       image-name: zmx-binary
       context: ./zmx-binary
       version: 1.0.1 # renovate: datasource=github-tags depName=neurosnap/zmx
+      build-number: ${{ github.run_number }}
 
   trigger-downstreams:
     if: github.ref == 'refs/heads/main'
@@ -43,4 +44,23 @@ jobs:
         with:
           token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
           event-type: zmx-binary-updated
-          client-payload: '{"zmx_tag":"${{ needs.build-zmx-binary.outputs.sha-tag }}"}'
+          client-payload: '{"zmx_tag":"${{ needs.build-zmx-binary.outputs.build-tag }}"}'
+
+  publish-release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - build-zmx-binary
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: zmx-binary
+          build_tag: ${{ needs.build-zmx-binary.outputs.build-tag }}
+          version: ${{ needs.build-zmx-binary.outputs.version }}
+          notes_file: zmx-binary/CHANGELOG.md
+          upstream_url: https://github.com/neurosnap/zmx/releases/tag/v${{ needs.build-zmx-binary.outputs.version }}
+          rebuild_note: "Rebuilt without a version change."
+          github_token: ${{ github.token }}

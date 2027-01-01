@@ -30,6 +30,7 @@ jobs:
       image-name: agent-usage-proxy
       context: ./agent-usage-proxy
       version: 0.9.9 # renovate: datasource=github-tags depName=spigell/my-nodejs-libs
+      build-number: ${{ github.run_number }}
 
   # The agent workbenches copy the proxy in at build time, so each one must
   # rebuild to pick up a new release.
@@ -43,4 +44,23 @@ jobs:
         with:
           token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
           event-type: agent-usage-proxy-updated
-          client-payload: '{"agent_usage_proxy_tag":"${{ needs.build-agent-usage-proxy.outputs.sha-tag }}"}'
+          client-payload: '{"agent_usage_proxy_tag":"${{ needs.build-agent-usage-proxy.outputs.build-tag }}"}'
+
+  publish-release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - build-agent-usage-proxy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: agent-usage-proxy
+          build_tag: ${{ needs.build-agent-usage-proxy.outputs.build-tag }}
+          version: ${{ needs.build-agent-usage-proxy.outputs.version }}
+          notes_file: agent-usage-proxy/CHANGELOG.md
+          upstream_url: https://github.com/spigell/my-nodejs-libs/releases/tag/v${{ needs.build-agent-usage-proxy.outputs.version }}
+          rebuild_note: "Rebuilt without a version change."
+          github_token: ${{ github.token }}

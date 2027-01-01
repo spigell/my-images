@@ -2,11 +2,12 @@
 // CHANGELOG.md. The file is a changelog, newest first, with one
 // `## <upstream version>` heading per update, such as `## 1.6.4 (from 1.5.19)`.
 //
-//   node release-notes.mjs <file> <version> <previous file> <rebuild note> <upstream url>
+//   node release-notes.mjs <file> <version> <previous file> <rebuild note> [upstream url]
 //
 // It prints the newest section when it is new and belongs to <version>, and the
 // rebuild note when that section was published before. A version without a
-// section never fails a build: the release then says so and links upstream.
+// section never fails a build: the release then says so and links upstream, if
+// the image has an upstream. An image whose version is our own passes no URL.
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -28,15 +29,18 @@ export const hasNotes = (text, version) => {
 };
 
 export const releaseBody = ({ text, version, previous, rebuildNote, upstreamUrl }) => {
-  if (!hasNotes(text, version)) return `No changelog was written for ${version}. Upstream: ${upstreamUrl}`;
+  if (!hasNotes(text, version)) {
+    const missing = `No changelog was written for ${version}.`;
+    return upstreamUrl ? `${missing} Upstream: ${upstreamUrl}` : missing;
+  }
   const { body } = newestSection(text);
   return previous !== undefined && newestSection(previous).body === body ? rebuildNote : body;
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [file, version, previousFile, rebuildNote, upstreamUrl] = process.argv.slice(2);
-  if (!file || !version || !rebuildNote || !upstreamUrl) {
-    console.error('usage: release-notes.mjs <file> <version> <previous file> <rebuild note> <upstream url>');
+  if (!file || !version || !rebuildNote) {
+    console.error('usage: release-notes.mjs <file> <version> <previous file> <rebuild note> [upstream url]');
     process.exit(2);
   }
   const text = existsSync(file) ? readFileSync(file, 'utf8') : '';

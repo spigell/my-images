@@ -55,6 +55,7 @@ jobs:
       image-name: google-jules-workbench
       context: ./google-jules-docker
       version: v0.1.42 # renovate: datasource=npm depName=@google/jules
+      build-number: ${{ github.run_number }}
       build-args: |
         UNIVERSAL_WORKBENCH_IMAGE_TAG=${{ needs.resolve-universal-tag.outputs.tag }}
       build-contexts: |
@@ -70,4 +71,29 @@ jobs:
         with:
           token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
           event-type: google-jules-workbench-updated
-          client-payload: '{"jules_tag":"${{ needs.build-google-jules-workbench.outputs.sha-tag }}"}'
+          client-payload: '{"jules_tag":"${{ needs.build-google-jules-workbench.outputs.build-tag }}"}'
+
+  publish-release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-universal-tag
+      - build-google-jules-workbench
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      # npm pages name the version without the leading v of the workflow version.
+      - id: upstream
+        env:
+          VERSION: ${{ needs.build-google-jules-workbench.outputs.version }}
+        run: echo "url=https://www.npmjs.com/package/@google/jules/v/${VERSION#v}" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: google-jules-workbench
+          build_tag: ${{ needs.build-google-jules-workbench.outputs.build-tag }}
+          version: ${{ needs.build-google-jules-workbench.outputs.version }}
+          notes_file: google-jules-docker/CHANGELOG.md
+          upstream_url: ${{ steps.upstream.outputs.url }}
+          rebuild_note: "Rebuilt on `universal-workbench:${{ needs.resolve-universal-tag.outputs.tag }}`."
+          github_token: ${{ github.token }}

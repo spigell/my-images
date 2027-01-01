@@ -56,6 +56,7 @@ jobs:
       image-name: pulumi-workbench
       context: ./pulumi-workbench-docker
       version: 3.252.0 # renovate: datasource=github-releases depName=pulumi/pulumi
+      build-number: ${{ github.run_number }}
       build-args: |
         DEBUG_SRE_IMAGE_TAG=${{ needs.resolve-debug-sre-tag.outputs.tag }}
 
@@ -84,8 +85,9 @@ jobs:
       image-name: pulumi-talos-cluster-workbench
       context: ./pulumi-talos-cluster-workbench-docker
       version: ${{ needs.build-pulumi-workbench.outputs.version }}
+      build-number: ${{ github.run_number }}
       build-args: |
-        PULUMI_WORKBENCH_IMAGE_TAG=${{ github.ref == 'refs/heads/main' && needs.build-pulumi-workbench.outputs.sha-tag || needs.resolve-published-pulumi-workbench-tag.outputs.tag }}
+        PULUMI_WORKBENCH_IMAGE_TAG=${{ github.ref == 'refs/heads/main' && needs.build-pulumi-workbench.outputs.build-tag || needs.resolve-published-pulumi-workbench-tag.outputs.tag }}
 
   trigger-downstreams:
     if: github.ref == 'refs/heads/main'
@@ -99,10 +101,50 @@ jobs:
         with:
           token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
           event-type: pulumi-workbench-updated
-          client-payload: '{"pulumi_tag":"${{ needs.build-pulumi-workbench.outputs.sha-tag }}"}'
+          client-payload: '{"pulumi_tag":"${{ needs.build-pulumi-workbench.outputs.build-tag }}"}'
       - name: Dispatch Pulumi Talos Cluster Workbench Update
         uses: peter-evans/repository-dispatch@v4
         with:
           token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
           event-type: pulumi-talos-cluster-workbench-updated
-          client-payload: '{"pulumi_talos_tag":"${{ needs.build-pulumi-talos-cluster-workbench.outputs.sha-tag }}"}'
+          client-payload: '{"pulumi_talos_tag":"${{ needs.build-pulumi-talos-cluster-workbench.outputs.build-tag }}"}'
+
+  publish-release-pulumi-workbench:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-debug-sre-tag
+      - build-pulumi-workbench
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: pulumi-workbench
+          build_tag: ${{ needs.build-pulumi-workbench.outputs.build-tag }}
+          version: ${{ needs.build-pulumi-workbench.outputs.version }}
+          notes_file: pulumi-workbench-docker/CHANGELOG.md
+          upstream_url: https://github.com/pulumi/pulumi/releases/tag/v${{ needs.build-pulumi-workbench.outputs.version }}
+          rebuild_note: "Rebuilt on `debug-sre-workbench:${{ needs.resolve-debug-sre-tag.outputs.tag }}`."
+          github_token: ${{ github.token }}
+
+  publish-release-pulumi-talos-cluster-workbench:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - build-pulumi-workbench
+      - build-pulumi-talos-cluster-workbench
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: pulumi-talos-cluster-workbench
+          build_tag: ${{ needs.build-pulumi-talos-cluster-workbench.outputs.build-tag }}
+          version: ${{ needs.build-pulumi-talos-cluster-workbench.outputs.version }}
+          notes_file: pulumi-talos-cluster-workbench-docker/CHANGELOG.md
+          upstream_url: https://github.com/pulumi/pulumi/releases/tag/v${{ needs.build-pulumi-talos-cluster-workbench.outputs.version }}
+          rebuild_note: "Rebuilt on `pulumi-workbench:${{ needs.build-pulumi-workbench.outputs.build-tag }}`."
+          github_token: ${{ github.token }}

@@ -42,6 +42,8 @@ jobs:
       google_tag: ${{ steps.google-tag.outputs.tag }}
       spigell_tag: ${{ steps.spigell-tag.outputs.tag }}
       runner_version: ${{ steps.version-config.outputs.runner_version }}
+      google_version: ${{ steps.versions.outputs.google_version }}
+      spigell_version: ${{ steps.versions.outputs.spigell_version }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/resolve-ghcr-tag
@@ -62,6 +64,29 @@ jobs:
           ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
       - id: version-config
         run: echo "runner_version=${{ env.runner_version }}" >> "$GITHUB_OUTPUT"
+      # A runner image takes the version of its Gemini workbench without the
+      # build suffix (0.67.0-r12 gives 0.67.0), so its own build tags can be ordered.
+      - id: versions
+        env:
+          GOOGLE_TAG: ${{ steps.google-tag.outputs.tag }}
+          SPIGELL_TAG: ${{ steps.spigell-tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          base_version() {
+            local version
+            version="$(sed -E 's/@.*$//; s/-(r[0-9]+|latest|[0-9a-f]{6})$//' <<<"$1")"
+            if [[ ! "${version}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+              echo "::error::Cannot take a version from the base tag '$1'" >&2
+              return 1
+            fi
+            echo "${version}"
+          }
+          google_version="$(base_version "${GOOGLE_TAG}")"
+          spigell_version="$(base_version "${SPIGELL_TAG}")"
+          {
+            echo "google_version=${google_version}"
+            echo "spigell_version=${spigell_version}"
+          } >> "$GITHUB_OUTPUT"
 
   build-google-github-runner:
     needs:
@@ -73,7 +98,8 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: google-gemini-github-runner
       context: ./github-runner-docker
-      version: ${{ needs.resolve-base-tags.outputs.google_tag }}
+      version: ${{ needs.resolve-base-tags.outputs.google_version }}
+      build-number: ${{ github.run_number }}
       build-args: |
         BASE_IMAGE_NAME=google-gemini-workbench
         BASE_IMAGE_TAG=${{ needs.resolve-base-tags.outputs.google_tag }}
@@ -91,10 +117,51 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: spigell-gemini-github-runner
       context: ./github-runner-docker
-      version: ${{ needs.resolve-base-tags.outputs.spigell_tag }}
+      version: ${{ needs.resolve-base-tags.outputs.spigell_version }}
+      build-number: ${{ github.run_number }}
       build-args: |
         BASE_IMAGE_NAME=spigell-gemini-workbench
         BASE_IMAGE_TAG=${{ needs.resolve-base-tags.outputs.spigell_tag }}
         RUNNER_VERSION=${{ needs.resolve-base-tags.outputs.runner_version }}
       build-contexts: |
         shared=./shared
+
+  publish-release-google-gemini-github-runner:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-base-tags
+      - build-google-github-runner
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: google-gemini-github-runner
+          build_tag: ${{ needs.build-google-github-runner.outputs.build-tag }}
+          version: ${{ needs.build-google-github-runner.outputs.version }}
+          notes_file: github-runner-docker/CHANGELOG-google-gemini-github-runner.md
+          upstream_url: https://github.com/google-gemini/gemini-cli/releases/tag/v${{ needs.build-google-github-runner.outputs.version }}
+          rebuild_note: "Rebuilt on `google-gemini-workbench:${{ needs.resolve-base-tags.outputs.google_tag }}`."
+          github_token: ${{ github.token }}
+
+  publish-release-spigell-gemini-github-runner:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-base-tags
+      - build-spigell-github-runner
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: spigell-gemini-github-runner
+          build_tag: ${{ needs.build-spigell-github-runner.outputs.build-tag }}
+          version: ${{ needs.build-spigell-github-runner.outputs.version }}
+          notes_file: github-runner-docker/CHANGELOG-spigell-gemini-github-runner.md
+          upstream_url: https://github.com/spigell/gemini-cli/releases/tag/${{ needs.build-spigell-github-runner.outputs.version }}
+          rebuild_note: "Rebuilt on `spigell-gemini-workbench:${{ needs.resolve-base-tags.outputs.spigell_tag }}`."
+          github_token: ${{ github.token }}

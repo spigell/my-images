@@ -2,10 +2,11 @@ function parseVersion(tag) {
   const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-(.+))?$/.exec(tag);
   if (!match) return null;
   const suffix = match[4] || '';
-  const revision = /^r(\d+)$/.exec(suffix);
+  // A prerelease version such as v0.39.0-spigell.0 carries the build suffix after it.
+  const revision = /(?:^|-)r(\d+)$/.exec(suffix);
   return {
     version: match.slice(1, 4).map(BigInt),
-    rank: revision ? 2 : suffix === 'latest' ? 1 : 0,
+    rank: revision ? 2 : /(?:^|-)latest$/.test(suffix) ? 1 : 0,
     revision: revision ? BigInt(revision[1]) : 0n,
   };
 }

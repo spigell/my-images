@@ -10,16 +10,17 @@ Use these instructions when updating the repository's agent-oriented CLI workben
 - `google-gemini-docker/google/` and `google-gemini-docker/spigell/`: published and forked Gemini CLI workbench variants plus `etc/gemini-cli/system-defaults.json`.
 - `google-jules-docker/`: Jules CLI workbench.
 - `claude-code-docker/`: Claude Code workbench, including `bubblewrap`, `socat`, and sandbox runtime dependencies.
-- `agy-docker/`: Antigravity CLI (`agy`) workbench with `agent-usage-proxy` and `CHANGELOG.md` for per-build GitHub Releases.
+- `agy-docker/`: Antigravity CLI (`agy`) workbench with `agent-usage-proxy`.
 - `qwen-code-docker/`: Qwen Code CLI workbench.
 
 ### Build and workflow conventions
 - These images typically resolve `UNIVERSAL_WORKBENCH_TAG` through `.github/actions/resolve-ghcr-tag`, preferring repository-dispatch payloads, then manual workflow inputs, then the highest versioned GHCR tag.
-- `openai-codex-publish.yaml` builds `codex-binary` first. On main, it builds the Codex workbench from that build's exact `tag@digest`; on pull requests, it uses the newest published binary tag because the dry-run binary is not available in GHCR.
+- `openai-codex-publish.yaml` builds `codex-binary` first. On main, it builds the Codex workbench from that build's exact `build-tag@digest`; on pull requests, it uses the newest published binary tag because the dry-run binary is not available in GHCR.
 - `google-gemini-publish.yaml` builds both the `google/` and `spigell/` variants and emits a single `gemini-workbench-updated` event containing both tags.
 - `claude-code-publish.yaml`, `google-jules-publish.yaml`, and `qwen-code-publish.yaml` each emit a workbench-specific `repository_dispatch` event after publish.
 - Keep workflow `version` values, Dockerfile ARG defaults, OCI labels, and README/config examples aligned in the same change when bumping a CLI or runtime.
-- For `agy-workbench` (and future images adopting ordered build releases), pass `build-number: ${{ github.run_number }}` to `docker-build-release.yaml`, add a `## <version> (from <previous version>)` section at the top of `<image-dir>/CHANGELOG.md` with the user-facing changelog for the range, and publish the `<image-name>-<version>-r<number>` GitHub Release via `.github/actions/publish-image-release` in a `main`-only job that is the only job granted `contents: write`.
+- Every workbench publishes ordered `<version>-r<number>` build tags (`build-number: ${{ github.run_number }}`) and a per-build `<image-name>-<version>-r<number>` GitHub Release from its changelog via `.github/actions/publish-image-release`, in a `main`-only job that is the only job granted `contents: write`. A version change comes with a `## <version> (from <previous version>)` section at the top of the image's `CHANGELOG.md` with the user-facing changelog for the range. A new Gemini CLI version also needs a section in `github-runner-docker/CHANGELOG-google-gemini-github-runner.md` (or the `spigell` one), because the Gemini runners take the workbench version.
+- Dispatch payloads carry the upstream's `build-tag`; the Codex workbench on `main` uses the same run's `codex-binary` `build-tag@digest`.
 
 ### Runtime and config conventions
 - Codex ships a repo-managed `/etc/codex/config.toml`; keep it aligned with the usage guidance in `universal-workbench-docker/README.md`.
