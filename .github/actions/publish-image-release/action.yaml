@@ -1,0 +1,65 @@
+name: Publish Image Release
+description: Create or update a per-image GitHub Release tagged <image-name>-<build-tag> for Renovate release notes.
+inputs:
+  image_name:
+    description: GHCR image name (e.g. agy-workbench)
+    required: true
+  build_tag:
+    description: Ordered build tag from docker-build-release.yaml (e.g. 1.6.4-r187)
+    required: true
+  notes_file:
+    description: Path to the image's release notes markdown file used on push events
+    required: true
+  rebuild_note:
+    description: One-line note used when rebuilt without an image change (dispatch events)
+    required: true
+  github_token:
+    description: GitHub token with contents:write permission
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Publish GitHub Release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github_token }}
+        IMAGE_NAME: ${{ inputs.image_name }}
+        BUILD_TAG: ${{ inputs.build_tag }}
+        NOTES_FILE: ${{ inputs.notes_file }}
+        REBUILD_NOTE: ${{ inputs.rebuild_note }}
+      run: |
+        set -euo pipefail
+
+        if [[ -z "${IMAGE_NAME}" || -z "${BUILD_TAG}" ]]; then
+          echo "::error::image_name and build_tag must be non-empty"
+          exit 1
+        fi
+
+        tag="${IMAGE_NAME}-${BUILD_TAG}"
+        title="${IMAGE_NAME} ${BUILD_TAG}"
+
+        if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
+          if [[ ! -s "${NOTES_FILE}" ]]; then
+            echo "::error::Missing or empty release notes file: ${NOTES_FILE}"
+            exit 1
+          fi
+          note_args=(--notes-file "${NOTES_FILE}")
+        else
+          if [[ -z "${REBUILD_NOTE}" ]]; then
+            echo "::error::rebuild_note must be non-empty for ${GITHUB_EVENT_NAME} events"
+            exit 1
+          fi
+          note_args=(--notes "${REBUILD_NOTE}")
+        fi
+
+        if gh release view "${tag}" >/dev/null 2>&1; then
+          gh release edit "${tag}" \
+            --title "${title}" \
+            "${note_args[@]}"
+        else
+          gh release create "${tag}" \
+            --target "${GITHUB_SHA}" \
+            --title "${title}" \
+            --latest=false \
+            "${note_args[@]}"
+        fi

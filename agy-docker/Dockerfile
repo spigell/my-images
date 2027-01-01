@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.29
 
 ARG UNIVERSAL_WORKBENCH_IMAGE_TAG=sha-dev
-ARG AGY_VERSION=1.5.19 # renovate: datasource=github-tags depName=google-antigravity/antigravity-cli
+ARG AGY_VERSION=1.6.4 # renovate: datasource=github-tags depName=google-antigravity/antigravity-cli
 ARG AGENT_USAGE_PROXY_IMAGE=ghcr.io/spigell/agent-usage-proxy
 ARG AGENT_USAGE_PROXY_IMAGE_TAG=sha-dev
 
@@ -44,7 +44,7 @@ ENV HOME=/home/ubuntu
 LABEL org.opencontainers.image.title="Agy Workbench" \
       org.opencontainers.image.description="Antigravity CLI workbench built on the universal base image" \
       org.opencontainers.image.version="${AGY_VERSION}" \
-      org.opencontainers.image.source="https://github.com/spigell/my-images/agy-docker" \
+      org.opencontainers.image.source="https://github.com/spigell/my-images" \
       com.spigell.workbench.base-image="universal-workbench" \
       com.spigell.workbench.base-image-tag="${UNIVERSAL_WORKBENCH_IMAGE_TAG}" \
       com.spigell.workbench.agy.version="${AGY_VERSION}"

@@ -15,6 +15,12 @@ if they cannot access an upstream image. Merging a change to every publish
 workflow file triggers one direct build and publish per image on `main`;
 downstream dispatches can trigger additional builds.
 
+`agy-workbench` also publishes ordered `<version>-r<number>` build tags alongside
+`<version>-latest` and `<version>-<sha>`, and creates a GitHub Release tagged
+`agy-workbench-<version>-r<number>` on `main` (from `agy-docker/RELEASE_NOTES.md`
+on push, or a one-line rebuild note on dispatch) so Renovate can display image
+changelogs in downstream pull requests.
+
 ## Available images
 
 | Image directory | Base image | Extends with | Browse |
