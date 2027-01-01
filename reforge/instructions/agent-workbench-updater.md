@@ -19,7 +19,7 @@ Use these instructions when updating the repository's agent-oriented CLI workben
 - `google-gemini-publish.yaml` builds both the `google/` and `spigell/` variants and emits a single `gemini-workbench-updated` event containing both tags.
 - `claude-code-publish.yaml`, `google-jules-publish.yaml`, and `qwen-code-publish.yaml` each emit a workbench-specific `repository_dispatch` event after publish.
 - Keep workflow `version` values, Dockerfile ARG defaults, OCI labels, and README/config examples aligned in the same change when bumping a CLI or runtime.
-- For `agy-workbench` (and future images adopting ordered build releases), pass `build-number: ${{ github.run_number }}` to `docker-build-release.yaml`, update `<image-dir>/RELEASE_NOTES.md` with the user-facing changelog for the version range, and publish the `<image-name>-<version>-r<number>` GitHub Release via `.github/actions/publish-image-release` in a `main`-only job that is the only job granted `contents: write`.
+- For `agy-workbench` (and future images adopting ordered build releases), pass `build-number: ${{ github.run_number }}` to `docker-build-release.yaml`, add a `## <version> (from <previous version>)` section at the top of `<image-dir>/RELEASE_NOTES.md` with the user-facing changelog for the range, and publish the `<image-name>-<version>-r<number>` GitHub Release via `.github/actions/publish-image-release` in a `main`-only job that is the only job granted `contents: write`.
 
 ### Runtime and config conventions
 - Codex ships a repo-managed `/etc/codex/config.toml`; keep it aligned with the usage guidance in `universal-workbench-docker/README.md`.

@@ -25,9 +25,15 @@ to `docker-build-release.yaml`, publishing `<version>-r<number>` alongside
 `publish-release` job runs `.github/actions/publish-image-release` to create a
 GitHub Release tagged `agy-workbench-<version>-r<number>` (`--latest=false`):
 
-- On `push` to `main`, the release body comes from `agy-docker/RELEASE_NOTES.md`.
-- On `repository_dispatch` or `workflow_dispatch` rebuilds, the release body is
-  a one-line note naming the `universal-workbench` and `agent-usage-proxy` tags
-  it was rebuilt on.
+`RELEASE_NOTES.md` is a changelog, newest first, with one `## <agy version>`
+heading per update, such as `## 1.6.4 (from 1.5.19)`. Each release gets:
 
-Update `agy-docker/RELEASE_NOTES.md` whenever `AGY_VERSION` or the image changes.
+- the newest section, when it is new and belongs to the version built;
+- a one-line note with the `universal-workbench` and `agent-usage-proxy` tags,
+  when that section was published before (a rebuild);
+- "No changelog was written" with a link upstream, when the version has no
+  section. This never fails a build: the changelog is part of the update task and
+  its review.
+
+Add a section whenever `AGY_VERSION` changes. For a change of ours without a new
+agy version, edit the newest section: changed text is published again.

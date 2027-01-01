@@ -1,3 +1,7 @@
+# agy-workbench release notes
+
+## 1.6.4 (from 1.5.19)
+
 ### Breaking or needs action
 - `-p --conversation <id>` exits non-zero when `<id>` does not exist instead of starting a new conversation with exit `0` (1.5.20).
 - New `-p` and `--input-format stream-json` sessions are hidden from Remote Control conversation lists, notifications, and search until resumed interactively (1.6.0, 1.6.4). Unresumed sessions started in 1.6.4+ are also absent from `@conversation:` completions and ACP `session/list`. `showHeadlessSessions` (on by default) controls their visibility in `/resume` and Agent View; exact `/resume <id>` and `--continue` still work.
