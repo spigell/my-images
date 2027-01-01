@@ -1,8 +1,10 @@
 ### Breaking or needs action
 - `-p --conversation <id>` exits non-zero when `<id>` does not exist instead of starting a new conversation with exit `0` (1.5.20).
+- New `-p` and `--input-format stream-json` sessions are hidden from Remote Control conversation lists, notifications, and search until resumed interactively (1.6.0, 1.6.4). Unresumed sessions started in 1.6.4+ are also absent from `@conversation:` completions and ACP `session/list`. `showHeadlessSessions` (on by default) controls their visibility in `/resume` and Agent View; exact `/resume <id>` and `--continue` still work.
 - `-p /usage` JSON omits `remaining_fraction` when a quota bucket has no remaining count instead of emitting `0` (1.5.28; `agent-usage-proxy` treats those groups as unobserved).
 - `read_file` omits `<line>:` prefixes by default, including in `stream-json` tool output (1.6.1); default max subagent nesting depth is halved from 10 to 5 (1.6.4).
-- Agent tools and sandboxes can no longer read Antigravity OAuth credential files (1.6.0); workspace rule `@[...]` includes are confined to the workspace (1.5.32); user/workspace `PreToolUse` hooks now fail open on errors (1.5.25); `CLI_GRAPHICS` was replaced by `AGY_CLI_GRAPHICS` (1.5.25).
+- User/workspace `PreToolUse` hook errors now fail open: safety gates must exit `0` with an explicit `{"decision": "deny"}` (1.5.25). A saved `ask` rule now takes precedence over `allow` for the same target; check rules for headless runs that cannot answer a new approval prompt (1.6.2).
+- Agent tools and sandboxes can no longer read Antigravity OAuth credential files (1.6.0); workspace rule `@[...]` includes are confined to the workspace (1.5.32); `CLI_GRAPHICS` was replaced by `AGY_CLI_GRAPHICS` (1.5.25).
 
 ### Worth knowing
 - Headless `-p` and `agy usage` no longer open `/dev/tty` or spawn `tmux` (1.6.1), slash commands in `-p` honor `--print-timeout` (1.6.2), and atomic file-backed OAuth writes prevent 0-byte token corruption in containers/SSH (1.5.27).
