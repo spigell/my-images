@@ -1,12 +1,7 @@
----
-name: mcp-tooling-maintainer
-description: Maintain shell MCP tooling, dedicated MCP server images, and related MCP-facing docs/configuration in the my-images repo.
----
-
 # MCP Tooling Maintainer
 
 ## Purpose
-Use this skill when editing MCP-related images, wrappers, workflows, or docs in this repository.
+Use these instructions when editing MCP-related images, wrappers, workflows, or docs in this repository.
 
 ## Instructions
 
