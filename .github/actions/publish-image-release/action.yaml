@@ -7,11 +7,17 @@ inputs:
   build_tag:
     description: Ordered build tag from docker-build-release.yaml (e.g. 1.6.4-r187)
     required: true
+  version:
+    description: Upstream version the image was built with (e.g. 1.6.4)
+    required: true
   notes_file:
-    description: Path to the image's release notes markdown file used on push events
+    description: Path to the image's CHANGELOG.md, newest version first, one "## <version>" heading per update
     required: true
   rebuild_note:
-    description: One-line note used when rebuilt without an image change (dispatch events)
+    description: One-line note for a build whose newest notes were published before
+    required: true
+  upstream_url:
+    description: Upstream release page, linked when no notes were written for the version
     required: true
   github_token:
     description: GitHub token with contents:write permission
@@ -25,8 +31,11 @@ runs:
         GH_TOKEN: ${{ inputs.github_token }}
         IMAGE_NAME: ${{ inputs.image_name }}
         BUILD_TAG: ${{ inputs.build_tag }}
+        VERSION: ${{ inputs.version }}
         NOTES_FILE: ${{ inputs.notes_file }}
         REBUILD_NOTE: ${{ inputs.rebuild_note }}
+        UPSTREAM_URL: ${{ inputs.upstream_url }}
+        BEFORE: ${{ github.event.before }}
       run: |
         set -euo pipefail
 
@@ -38,19 +47,20 @@ runs:
         tag="${IMAGE_NAME}-${BUILD_TAG}"
         title="${IMAGE_NAME} ${BUILD_TAG}"
 
+        # New notes are published once. A push compares them with the file before
+        # it; any other event is a rebuild of what main already holds.
+        previous="${RUNNER_TEMP}/previous-release-notes.md"
         if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
-          if [[ ! -s "${NOTES_FILE}" ]]; then
-            echo "::error::Missing or empty release notes file: ${NOTES_FILE}"
-            exit 1
-          fi
-          note_args=(--notes-file "${NOTES_FILE}")
+          git fetch --quiet --depth=1 origin "${BEFORE}"
+          git show "${BEFORE}:${NOTES_FILE}" >"${previous}" 2>/dev/null || rm -f "${previous}"
         else
-          if [[ -z "${REBUILD_NOTE}" ]]; then
-            echo "::error::rebuild_note must be non-empty for ${GITHUB_EVENT_NAME} events"
-            exit 1
-          fi
-          note_args=(--notes "${REBUILD_NOTE}")
+          cp "${NOTES_FILE}" "${previous}"
         fi
+
+        body="${RUNNER_TEMP}/release-notes.md"
+        node "${GITHUB_ACTION_PATH}/release-notes.mjs" \
+          "${NOTES_FILE}" "${VERSION}" "${previous}" "${REBUILD_NOTE}" "${UPSTREAM_URL}" >"${body}"
+        note_args=(--notes-file "${body}")
 
         if gh release view "${tag}" >/dev/null 2>&1; then
           gh release edit "${tag}" \
