@@ -11,7 +11,7 @@ inputs:
     description: Upstream version the image was built with (e.g. 1.6.4)
     required: true
   notes_file:
-    description: Path to the image's RELEASE_NOTES.md, newest version first, one "## <version>" heading per update
+    description: Path to the image's CHANGELOG.md, newest version first, one "## <version>" heading per update
     required: true
   rebuild_note:
     description: One-line note for a build whose newest notes were published before

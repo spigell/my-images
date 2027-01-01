@@ -1,5 +1,5 @@
 // The text of one image build's GitHub release, taken from the image's
-// RELEASE_NOTES.md. The file is a changelog, newest first, with one
+// CHANGELOG.md. The file is a changelog, newest first, with one
 // `## <upstream version>` heading per update, such as `## 1.6.4 (from 1.5.19)`.
 //
 //   node release-notes.mjs <file> <version> <previous file> <rebuild note> <upstream url>

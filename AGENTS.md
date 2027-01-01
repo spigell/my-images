@@ -12,7 +12,7 @@ See [reforge/instructions/README.md](reforge/instructions/README.md) for the rul
 - `google-gemini-docker/google/` and `google-gemini-docker/spigell/`: Gemini CLI workbench variants; both ship `etc/gemini-cli/system-defaults.json`.
 - `google-jules-docker/`: Google Jules CLI workbench derived from the universal workbench.
 - `claude-code-docker/`: Claude Code workbench with `bubblewrap`, `socat`, and `@anthropic-ai/sandbox-runtime`.
-- `agy-docker/`: Antigravity CLI (`agy`) workbench with `agent-usage-proxy` sidecar and `RELEASE_NOTES.md` for per-build GitHub Releases.
+- `agy-docker/`: Antigravity CLI (`agy`) workbench with `agent-usage-proxy` sidecar and `CHANGELOG.md` for per-build GitHub Releases.
 - `qwen-code-docker/`: Qwen Code CLI workbench derived from the universal workbench.
 - `github-runner-docker/`: GitHub Actions runner layer that builds agent-specific runner images for Codex and Gemini workbenches.
 - `debug-sre-workbench-docker/`: operational workbench with Docker, PostgreSQL clients, Kubernetes/Talos/ArgoCD and hcloud tooling, HolmesGPT runtime, and related CLI utilities.
@@ -54,4 +54,4 @@ See [reforge/instructions/README.md](reforge/instructions/README.md) for the rul
 - Dynamic tag resolution: workflows with upstream image dependencies use `resolve-ghcr-tag`, preferring (1) dispatch payload, (2) manual `workflow_dispatch` input, (3) highest versioned GHCR tag, favoring its highest `-r<number>` revision, then `-latest`, then a commit tag.
 - No static manifests (versions JSON); versioning is handled dynamically via dispatch.
 - Most publish jobs use `spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main`; keep workflow `version`, Dockerfile args/defaults, and emitted dispatch payloads aligned when changing image versions.
-- Ordered build releases (piloted on `agy-workbench`): pass `build-number: ${{ github.run_number }}` to publish `<version>-r<number>` alongside `<version>-latest` and `<version>-<sha>`, then run `.github/actions/publish-image-release` in a `main`-only job (the only job with `contents: write`) to create a GitHub Release tagged `<image-name>-<version>-r<number>` from the newest `## <version>` section of `<image-dir>/RELEASE_NOTES.md`, or a one-line note when that section was published before. A missing section never fails a build (`release-notes.mjs`, with its tests).
+- Ordered build releases (piloted on `agy-workbench`): pass `build-number: ${{ github.run_number }}` to publish `<version>-r<number>` alongside `<version>-latest` and `<version>-<sha>`, then run `.github/actions/publish-image-release` in a `main`-only job (the only job with `contents: write`) to create a GitHub Release tagged `<image-name>-<version>-r<number>` from the newest `## <version>` section of `<image-dir>/CHANGELOG.md`, or a one-line note when that section was published before. A missing section never fails a build (`release-notes.mjs`, with its tests).

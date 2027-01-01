@@ -25,7 +25,7 @@ to `docker-build-release.yaml`, publishing `<version>-r<number>` alongside
 `publish-release` job runs `.github/actions/publish-image-release` to create a
 GitHub Release tagged `agy-workbench-<version>-r<number>` (`--latest=false`):
 
-`RELEASE_NOTES.md` is a changelog, newest first, with one `## <agy version>`
+`CHANGELOG.md` is a changelog, newest first, with one `## <agy version>`
 heading per update, such as `## 1.6.4 (from 1.5.19)`. Each release gets:
 
 - the newest section, when it is new and belongs to the version built;

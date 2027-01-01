@@ -1,4 +1,4 @@
-# agy-workbench release notes
+# agy-workbench changelog
 
 ## 1.6.4 (from 1.5.19)
 

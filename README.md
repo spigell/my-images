@@ -17,7 +17,7 @@ downstream dispatches can trigger additional builds.
 
 `agy-workbench` also publishes ordered `<version>-r<number>` build tags alongside
 `<version>-latest` and `<version>-<sha>`, and creates a GitHub Release tagged
-`agy-workbench-<version>-r<number>` on `main` (from the newest section of `agy-docker/RELEASE_NOTES.md`
+`agy-workbench-<version>-r<number>` on `main` (from the newest section of `agy-docker/CHANGELOG.md`
 on push, or a one-line rebuild note on dispatch) so Renovate can display image
 changelogs in downstream pull requests.
 

@@ -98,7 +98,7 @@ jobs:
           image_name: agy-workbench
           build_tag: ${{ needs.build-agy-workbench.outputs.build-tag }}
           version: ${{ needs.build-agy-workbench.outputs.version }}
-          notes_file: agy-docker/RELEASE_NOTES.md
+          notes_file: agy-docker/CHANGELOG.md
           upstream_url: https://github.com/google-antigravity/antigravity-cli/releases/tag/${{ needs.build-agy-workbench.outputs.version }}
           rebuild_note: "Rebuilt on `universal-workbench:${{ needs.resolve-universal-tag.outputs.tag }}` and `agent-usage-proxy:${{ needs.resolve-agent-usage-proxy-tag.outputs.tag }}`."
           github_token: ${{ github.token }}
