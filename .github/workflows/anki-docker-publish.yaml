@@ -1,27 +1,39 @@
 name: Build and Publish Anki Desktop Docker image
 
 on:
+  pull_request:
+    paths:
+      - 'anki-desktop-docker/**'
+      - '.github/workflows/anki-docker-publish.yaml'
   push:
-    branches-ignore:
-      - 'renovate/**'
+    branches: [main]
     paths:
       - 'anki-desktop-docker/**'
       - '.github/workflows/anki-docker-publish.yaml'
   workflow_dispatch:
 
 
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     permissions:
       contents: read
-      packages: write
+      packages: read
     strategy:
       matrix:
         anki_version: [25.02.5]
     uses: spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main
     secrets:
-      gh-token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+      gh-token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || '' }}
     with:
+      dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: anki-desktop-docker
       context: ./anki-desktop-docker
       version: ${{ matrix.anki_version }}

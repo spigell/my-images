@@ -3,8 +3,12 @@ name: Build and Publish Google MCP Service image
 on:
   repository_dispatch:
     types: [universal-workbench-updated]
+  pull_request:
+    paths:
+      - 'mcp-google-service-docker/**'
+      - '.github/workflows/mcp-google-service-publish.yaml'
   push:
-    branches-ignore: ['renovate/**']
+    branches: [main]
     paths:
       - 'mcp-google-service-docker/**'
       - '.github/workflows/mcp-google-service-publish.yaml'
@@ -16,8 +20,12 @@ on:
         type: string
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   resolve-universal-tag:
@@ -33,13 +41,14 @@ jobs:
           image: universal-workbench
           payload_tag: ${{ github.event.client_payload.universal_tag }}
           input_tag: ${{ inputs.universal_tag }}
-          ghcr_token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+          ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
   build-mcp-google-service:
     needs: [resolve-universal-tag]
     uses: spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main
     secrets:
-      gh-token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+      gh-token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || '' }}
     with:
+      dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: mcp-google-service
       context: ./mcp-google-service-docker
       version: 0.1.0

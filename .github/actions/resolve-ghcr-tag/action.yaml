@@ -1,4 +1,5 @@
 name: Resolve GHCR Tag
+description: Resolve an upstream image tag from dispatch, manual input, or GHCR.
 runs:
   using: composite
   steps:
@@ -14,6 +15,7 @@ runs:
         node - <<'NODE'
         const https = require('https');
         const fs = require('fs');
+        const { selectTag } = require(process.env.GITHUB_ACTION_PATH + '/select-tag.js');
 
         const env = process.env;
         const owner = env.OWNER;
@@ -43,7 +45,8 @@ runs:
         }
 
         async function fetchBearer() {
-          const auth = Buffer.from(`${owner}:${ghcrToken}`).toString('base64');
+          // GHCR authenticates the token as the workflow actor, not the image owner.
+          const auth = Buffer.from(`${env.GITHUB_ACTOR}:${ghcrToken}`).toString('base64');
           const url = `https://ghcr.io/token?service=ghcr.io&scope=repository:${owner}/${image}:pull`;
           const { data } = await get(url, { headers: { Authorization: `Basic ${auth}` } });
           const json = JSON.parse(data);
@@ -70,21 +73,8 @@ runs:
             }
           }
 
-          const deduped = [...new Set(tags)];
-          const filtered = deduped.filter(t => t !== 'latest');
-          if (!filtered.length) throw new Error(`No tags found for ${image}`);
-          const sorted = filtered.sort((a, b) => {
-            const pa = a.split('.').map(Number);
-            const pb = b.split('.').map(Number);
-            const len = Math.max(pa.length, pb.length);
-            for (let i = 0; i < len; i++) {
-              const da = pa[i] ?? 0;
-              const db = pb[i] ?? 0;
-              if (da !== db) return da - db;
-            }
-            return 0;
-          });
-          return sorted[sorted.length - 1];
+          if (!tags.length) throw new Error(`No tags found for ${image}`);
+          return selectTag(tags);
         }
 
         async function main() {

@@ -13,8 +13,8 @@ Use these instructions when updating the repository's agent-oriented CLI workben
 - `qwen-code-docker/`: Qwen Code CLI workbench.
 
 ### Build and workflow conventions
-- These images typically resolve `UNIVERSAL_WORKBENCH_TAG` through `.github/actions/resolve-ghcr-tag`, preferring repository-dispatch payloads, then manual workflow inputs, then the latest GHCR tag.
-- `openai-codex-publish.yaml` builds `codex-binary` first and then builds the main Codex workbench from the exact `tag@digest` output.
+- These images typically resolve `UNIVERSAL_WORKBENCH_TAG` through `.github/actions/resolve-ghcr-tag`, preferring repository-dispatch payloads, then manual workflow inputs, then the highest versioned GHCR tag.
+- `openai-codex-publish.yaml` builds `codex-binary` first. On main, it builds the Codex workbench from that build's exact `tag@digest`; on pull requests, it uses the newest published binary tag because the dry-run binary is not available in GHCR.
 - `google-gemini-publish.yaml` builds both the `google/` and `spigell/` variants and emits a single `gemini-workbench-updated` event containing both tags.
 - `claude-code-publish.yaml`, `google-jules-publish.yaml`, and `qwen-code-publish.yaml` each emit a workbench-specific `repository_dispatch` event after publish.
 - Keep workflow `version` values, Dockerfile ARG defaults, OCI labels, and README/config examples aligned in the same change when bumping a CLI or runtime.

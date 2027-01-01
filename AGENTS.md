@@ -36,6 +36,8 @@ See [reforge/instructions/README.md](reforge/instructions/README.md) for the rul
 - `shared/setup-git-workbench.sh`: shared Git identity/bootstrap helper copied into workbench images.
 
 ## Build and publish flow
+- Each publish workflow builds pull requests that change its image paths or workflow file. Pushes to `main` publish images; runs on every other ref, including manual dispatches on branches, use the shared workflow's `dry-run` build and do not dispatch downstream updates. A newer run for the same pull request cancels its older run; main runs are never canceled.
+- Pull request builds use the newest published GHCR base tags. In the Codex and Pulumi two-image chains, the second pull request build uses the newest published `codex-binary` or `pulumi-workbench`, respectively. Those checks do not test the changed pair together; a main publish builds each pair in order.
 - The **universal workbench** (`universal-workbench-docker/`) is the single base; all downstream images layer on top of it.
 - The broader stack fans out as `zmx-binary` → `universal-workbench` → agent/tooling workbenches, with `debug-sre-workbench` → `pulumi-workbench` → `pulumi-talos-cluster-workbench` as a second downstream chain and `github-runner-docker/` consuming published agent workbench tags.
 - **Event-driven architecture**: Publish workflows propagate via `repository_dispatch` events.
@@ -48,6 +50,6 @@ See [reforge/instructions/README.md](reforge/instructions/README.md) for the rul
 - Include the `shared/` build context when the Dockerfile copies repo helper scripts from `shared/` or the workflow already wires `build-contexts: shared=./shared`. Build from the repository root when using that context.
 
 ## Versioning and tooling
-- Dynamic tag resolution: workflows with upstream image dependencies use `resolve-ghcr-tag`, preferring (1) dispatch payload, (2) manual `workflow_dispatch` input, (3) latest GHCR tag.
+- Dynamic tag resolution: workflows with upstream image dependencies use `resolve-ghcr-tag`, preferring (1) dispatch payload, (2) manual `workflow_dispatch` input, (3) highest versioned GHCR tag, favoring its highest `-r<number>` revision, then `-latest`, then a commit tag.
 - No static manifests (versions JSON); versioning is handled dynamically via dispatch.
 - Most publish jobs use `spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main`; keep workflow `version`, Dockerfile args/defaults, and emitted dispatch payloads aligned when changing image versions.
