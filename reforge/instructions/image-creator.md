@@ -1,12 +1,7 @@
----
-name: image-creator
-description: Create new container images in the my-images repo and wire them into the shared publish/dispatch workflows and reusable remote workflows.
----
-
 # Image Creator
 
 ## Purpose
-Use this skill when adding a brand-new image directory or wiring a new publish workflow. It focuses on build flows, remote reusable workflows, and dispatch wiring.
+Use these instructions when adding a brand-new image directory or wiring a new publish workflow. They focus on build flows, remote reusable workflows, and dispatch wiring.
 
 ## Instructions
 

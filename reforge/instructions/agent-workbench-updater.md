@@ -1,12 +1,7 @@
----
-name: agent-workbench-updater
-description: Maintain agent-facing CLI workbench images, their shipped defaults, and downstream publish wiring in the my-images repo.
----
-
 # Agent Workbench Updater
 
 ## Purpose
-Use this skill when updating the repository's agent-oriented CLI workbench images, their runtime defaults, or their publish/dispatch workflows.
+Use these instructions when updating the repository's agent-oriented CLI workbench images, their runtime defaults, or their publish/dispatch workflows.
 
 ## Instructions
 

@@ -1,9 +1,10 @@
 # Repository Guidelines
 
-## Skills index
-- `image-creator` (`.agents/skills/image-creator/SKILL.md`): Add or extend image directories, publish workflows, dispatch wiring, and shared reusable workflow usage.
-- `mcp-tooling-maintainer` (`.agents/skills/mcp-tooling-maintainer/SKILL.md`): Maintain shell MCP tooling, dedicated MCP server images, and related MCP-facing documentation/configuration.
-- `agent-workbench-updater` (`.agents/skills/agent-workbench-updater/SKILL.md`): Maintain agent-facing CLI workbench images, their defaults, and downstream publish wiring.
+## Instructions index
+See [reforge/instructions/README.md](reforge/instructions/README.md) for the rules on updating these agent instructions.
+- [image-creator](reforge/instructions/image-creator.md): Add or extend image directories, publish workflows, dispatch wiring, and shared reusable workflow usage.
+- [mcp-tooling-maintainer](reforge/instructions/mcp-tooling-maintainer.md): Maintain shell MCP tooling, dedicated MCP server images, and related MCP-facing documentation/configuration.
+- [agent-workbench-updater](reforge/instructions/agent-workbench-updater.md): Maintain agent-facing CLI workbench images, their defaults, and downstream publish wiring.
 
 ## Agent and workbench inventory
 - `universal-workbench-docker/`: shared Ubuntu-based workbench with language runtimes, `setup-git-workbench`, `zmx`, and the shell MCP toolchain used by most downstream images.
