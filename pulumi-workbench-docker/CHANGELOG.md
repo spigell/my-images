@@ -3,6 +3,7 @@
 ## 3.267.0 (from 3.252.0)
 
 ### Breaking or needs action
+- DIY backend deprecation warnings now fail affected backend commands. If you used `PULUMI_DIY_BACKEND_IGNORE_DEPRECATION_WARNING`, rename it to `PULUMI_DIY_BACKEND_IGNORE_DEPRECATION_ERROR` to keep the override.
 - `pulumi new --ai` and its `--language` option were removed; use `pulumi neo`. Remote `pulumi up` and `pulumi deployment run` now exit nonzero when deployment fails.
 - `--target-dependents` and `--exclude-dependents` now propagate through resources read with `.get()`; review targeted previews before applying updates. `pulumi deployment settings get --output=json` now returns `environmentVariables` as objects rather than names.
 - `pulumi preview --import-file` no longer emits unknown values, and `pulumi import` rejects files that contain them; regenerate older import files if needed.
