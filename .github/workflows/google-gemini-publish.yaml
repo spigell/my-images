@@ -62,7 +62,7 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: google-gemini-workbench
       context: ./google-gemini-docker/google
-      version: 0.67.0 # renovate: datasource=npm depName=@google/gemini-cli
+      version: 0.74.1 # renovate: datasource=npm depName=@google/gemini-cli
       build-number: ${{ github.run_number }}
       build-args: |
         UNIVERSAL_WORKBENCH_IMAGE_TAG=${{ needs.resolve-universal-tag.outputs.tag }}

@@ -54,7 +54,7 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: qwen-workbench
       context: ./qwen-code-docker
-      version: 0.27.0 # renovate: datasource=npm depName=@qwen-code/qwen-code
+      version: 0.32.0 # renovate: datasource=npm depName=@qwen-code/qwen-code
       build-number: ${{ github.run_number }}
       build-args: |
         UNIVERSAL_WORKBENCH_IMAGE_TAG=${{ needs.resolve-universal-tag.outputs.tag }}
