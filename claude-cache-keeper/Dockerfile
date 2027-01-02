@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.29
 
 ARG MY_NODEJS_LIBS_GIT_REF=v0.9.9 # renovate: datasource=github-tags depName=spigell/my-nodejs-libs
-ARG NODE_IMAGE_TAG=26.13.0-bookworm-slim # renovate: datasource=docker depName=node
+ARG NODE_IMAGE_TAG=26.15.1-bookworm-slim # renovate: datasource=docker depName=node
 ARG BUSYBOX_IMAGE_TAG=1.38.0 # renovate: datasource=docker depName=busybox
 
 # The library source at the pinned tag. BuildKit fetches it itself; the
