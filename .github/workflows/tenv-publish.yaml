@@ -54,11 +54,11 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: tenv-workbench
       context: ./tenv-docker
-      version: v5.0.1
+      version: v5.1.0
       build-number: ${{ github.run_number }}
       build-args: |
         UNIVERSAL_WORKBENCH_IMAGE_TAG=${{ needs.resolve-universal-tag.outputs.tag }}
-        TENV_WORKBENCH_VERSION=v5.0.1
+        TENV_WORKBENCH_VERSION=v5.1.0
       build-contexts: |
         shared=./shared
 

@@ -8,7 +8,7 @@ ARG TERRAGRUNT_VERSION=1.2.4 # renovate: datasource=github-releases depName=grun
 ARG AWS_PROVIDER_VERSION=6.75.0 # renovate: datasource=github-releases depName=hashicorp/terraform-provider-aws
 ARG VAULT_PROVIDER_VERSION=5.14.0 # renovate: datasource=github-releases depName=hashicorp/terraform-provider-vault
 ARG AWS_CLI_VERSION=2.44.8 # renovate: datasource=github-tags depName=aws/aws-cli
-ARG TENV_WORKBENCH_VERSION=v5.0.1
+ARG TENV_WORKBENCH_VERSION=v5.1.0
 ARG TARGETARCH=amd64
 
 FROM debian:${DEBIAN_IMAGE_TAG} AS fetch
