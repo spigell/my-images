@@ -3,19 +3,19 @@
 This image layers the Antigravity CLI (`agy`) on top of
 `ghcr.io/spigell/universal-workbench`.
 
-## What the upstream installer does
+## How agy is installed
 
-The published installer at `https://antigravity.google/cli/install.sh`:
+The Dockerfile downloads the GitHub release archive for `AGY_VERSION` from
+`https://github.com/google-antigravity/antigravity-cli/releases`, choosing
+`agy_cli_linux_x64.tar.gz` for `amd64` and `agy_cli_linux_arm64.tar.gz` for
+`arm64`. It extracts the `antigravity` binary, installs it as
+`/usr/local/bin/agy` (already on the workbench PATH), and adds an
+`antigravity` symlink. It verifies no checksum and changes no shell
+profile.
 
-1. Detects OS and architecture, including `musl` vs `glibc` on Linux.
-2. Fetches a platform manifest from the Antigravity release service.
-3. Downloads the referenced payload and verifies its SHA-512 checksum.
-4. Extracts the `antigravity` binary and installs it as `agy`.
-5. Runs `agy install` to append a PATH export to shell profile files.
-
-For container builds, this image keeps the artifact download and checksum
-verification but skips shell-profile mutation. The binary is installed directly
-to `/usr/local/bin/agy`, which is already on the workbench PATH.
+The upstream installer (`https://antigravity.google/cli/install.sh`), which
+fetches a platform manifest, verifies a SHA-512 checksum, and runs
+`agy install` to edit shell profiles, is not used.
 
 ## Versioned builds and release notes
 

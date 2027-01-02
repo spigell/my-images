@@ -53,7 +53,7 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: tavily-mcp
       context: ./tavily-mcp-docker
-      version: 0.2.20 # renovate: datasource=npm depName=tavily-mcp
+      version: 0.2.22 # renovate: datasource=npm depName=tavily-mcp
       build-number: ${{ github.run_number }}
       build-args: |
         UNIVERSAL_WORKBENCH_IMAGE_TAG=${{ needs.resolve-universal-tag.outputs.tag }}
