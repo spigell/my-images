@@ -33,7 +33,7 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: anki-desktop-docker
       context: ./anki-desktop-docker
-      version: 25.02.5 # renovate: datasource=github-releases depName=ankitects/anki
+      version: 25.09.4 # renovate: datasource=github-releases depName=ankitects/anki
       build-number: ${{ github.run_number }}
 
   publish-release:
