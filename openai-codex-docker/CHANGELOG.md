@@ -3,7 +3,10 @@
 ## v0.180.0 (from v0.172.0)
 
 ### Breaking or needs action
-- Eligible `workspace-write` sessions now default to automatic approval review (0.180). Review the effective policy if you override this image's explicit `approval_policy = "on-failure"` and `sandbox_mode = "danger-full-access"`; managed and explicit reviewer choices still take precedence.
+- Removed `codex cloud` and `codex apply` (0.175); switch scripts and workflows to `codex exec --cloud`.
+- Deprecated `-c`/`--config` now only accept legacy configuration keys (0.175); scripts passing non-legacy settings with `-c` may break and should move them to `config.toml` or dedicated CLI flags.
+- Approval defaults changed: 0.176 sends approval requests directly to the user by default (automatic review requires `approvals_reviewer`), and 0.180 defaults eligible `workspace-write` sessions to automatic approval review. Review the effective policy if you override this image's explicit `approval_policy = "on-failure"` and `sandbox_mode = "danger-full-access"`; managed and explicit reviewer choices still take precedence.
+- New chats default to GPT-6.3 Astra for eligible accounts when no `model` is configured (0.178). This applies to this image because `/etc/codex/config.toml` sets no `model`; configure `model` explicitly if you need a pinned model.
 - `codex exec --json` adds phase, subagent, tool, hook and warning records (0.176/0.178). Update event consumers that assume a closed set. An unresolved `codex exec review` target now exits with an error (0.176).
 
 ### Worth knowing

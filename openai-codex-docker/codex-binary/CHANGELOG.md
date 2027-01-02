@@ -3,6 +3,10 @@
 ## v0.180.0 (from v0.172.0)
 
 ### Breaking or needs action
+- Removed `codex cloud` and `codex apply` (0.175); switch scripts and workflows to `codex exec --cloud`.
+- Deprecated `-c`/`--config` now only accept legacy configuration keys (0.175); scripts passing non-legacy settings with `-c` may break and should move them to config files or dedicated CLI flags.
+- Approval defaults changed: 0.176 sends approval requests directly to the user by default (automatic review requires `approvals_reviewer`), and 0.180 defaults eligible `workspace-write` sessions to automatic approval review. Review effective approval policies in automated setups.
+- New chats default to GPT-6.3 Astra for eligible accounts when no `model` is configured (0.178); set `model` explicitly if you need a pinned model.
 - `codex exec --json` adds message phases, subagent and tool activity, hook prompts, and labeled warnings (0.176/0.178). Consumers that parse events by shape should accept the added records.
 - `codex exec review` now exits with an error when Git cannot resolve its target (0.176). Scripts that used to wait for it should handle the failure.
 
