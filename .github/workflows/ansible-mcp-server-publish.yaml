@@ -54,5 +54,26 @@ jobs:
       image-name: ansible-mcp-server
       context: ./ansible-mcp-server-docker
       version: v26.11.0 # renovate: datasource=github-tags depName=ansible/vscode-ansible
+      build-number: ${{ github.run_number }}
       build-args: |
         UNIVERSAL_WORKBENCH_IMAGE_TAG=${{ needs.resolve-universal-tag.outputs.tag }}
+
+  publish-release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-universal-tag
+      - build-ansible-mcp-server
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: ansible-mcp-server
+          build_tag: ${{ needs.build-ansible-mcp-server.outputs.build-tag }}
+          version: ${{ needs.build-ansible-mcp-server.outputs.version }}
+          notes_file: ansible-mcp-server-docker/CHANGELOG.md
+          upstream_url: https://github.com/ansible/vscode-ansible/releases/tag/${{ needs.build-ansible-mcp-server.outputs.version }}
+          rebuild_note: "Rebuilt on `universal-workbench:${{ needs.resolve-universal-tag.outputs.tag }}`."
+          github_token: ${{ github.token }}

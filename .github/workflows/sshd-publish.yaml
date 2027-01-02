@@ -33,6 +33,28 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The LinuxServer base tag is the image version: version-10.3_p1-r2 gives
+  # 10.3.1. A commit sha, the former version, cannot be ordered. The release has
+  # no upstream_url: LinuxServer release tags add a -ls<number> build suffix that
+  # this base tag does not name, so there is no exact release page to link.
+  resolve-openssh-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        run: |
+          set -euo pipefail
+          tag="$(sed -nE 's/^ARG OPENSSH_SERVER_IMAGE_TAG=([^ ]+).*/\1/p' sshd-docker/Dockerfile)"
+          if [[ ! "${tag}" =~ ^version-([0-9]+)\.([0-9]+)_p([0-9]+)-r[0-9]+$ ]]; then
+            echo "::error file=sshd-docker/Dockerfile::OPENSSH_SERVER_IMAGE_TAG '${tag}' does not match version-<major>.<minor>_p<patch>-r<revision>"
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
+          echo "OPENSSH_SERVER_IMAGE_TAG ${tag} gives version ${version}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
   resolve-zmx-tag:
     runs-on: ubuntu-latest
     outputs:
@@ -65,6 +87,7 @@ jobs:
 
   build-sshd-workbench:
     needs:
+      - resolve-openssh-version
       - resolve-zmx-tag
       - resolve-sre-toolset-tag
     uses: spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main
@@ -74,7 +97,8 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: openssh-server
       context: ./sshd-docker
-      version: ${{ github.sha }}
+      version: ${{ needs.resolve-openssh-version.outputs.version }}
+      build-number: ${{ github.run_number }}
       build-args: |
         ZMX_BINARY_IMAGE_TAG=${{ needs.resolve-zmx-tag.outputs.tag }}
         SRE_TOOLSET_IMAGE_TAG=${{ needs.resolve-sre-toolset-tag.outputs.tag }}
@@ -92,4 +116,25 @@ jobs:
         with:
           token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
           event-type: sshd-workbench-updated
-          client-payload: '{"sshd_tag":"${{ needs.build-sshd-workbench.outputs.sha-tag }}"}'
+          client-payload: '{"sshd_tag":"${{ needs.build-sshd-workbench.outputs.build-tag }}"}'
+
+  publish-release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-openssh-version
+      - resolve-zmx-tag
+      - resolve-sre-toolset-tag
+      - build-sshd-workbench
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: openssh-server
+          build_tag: ${{ needs.build-sshd-workbench.outputs.build-tag }}
+          version: ${{ needs.build-sshd-workbench.outputs.version }}
+          notes_file: sshd-docker/CHANGELOG.md
+          rebuild_note: "Rebuilt on `zmx-binary:${{ needs.resolve-zmx-tag.outputs.tag }}` and `debug-sre-workbench:${{ needs.resolve-sre-toolset-tag.outputs.tag }}`."
+          github_token: ${{ github.token }}

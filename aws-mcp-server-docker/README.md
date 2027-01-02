@@ -32,5 +32,6 @@ other than `8080`.
 The Dockerfile arguments are the source of truth for both package versions.
 Renovate groups the two packages, waits seven days after release, runs weekly,
 and never automerges the update. A dependency update refreshes the
-`v0.1.0-latest` channel and publishes a new immutable commit-derived tag. The
-image version is bumped only when its runtime contract or packaging changes.
+`v0.1.0-latest` channel and publishes new immutable `v0.1.0-r<number>` and
+commit-derived tags. The image version is bumped only when its runtime contract
+or packaging changes.

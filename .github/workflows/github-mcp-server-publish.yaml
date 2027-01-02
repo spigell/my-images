@@ -30,3 +30,23 @@ jobs:
       image-name: github-mcp-server
       context: ./github-mcp-server-docker
       version: 2.1.0 # renovate: datasource=github-releases depName=github/github-mcp-server
+      build-number: ${{ github.run_number }}
+
+  publish-release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - build-github-mcp-server
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: github-mcp-server
+          build_tag: ${{ needs.build-github-mcp-server.outputs.build-tag }}
+          version: ${{ needs.build-github-mcp-server.outputs.version }}
+          notes_file: github-mcp-server-docker/CHANGELOG.md
+          upstream_url: https://github.com/github/github-mcp-server/releases/tag/v${{ needs.build-github-mcp-server.outputs.version }}
+          rebuild_note: "Rebuilt without a version change."
+          github_token: ${{ github.token }}

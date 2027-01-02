@@ -42,6 +42,10 @@ jobs:
       google_tag: ${{ steps.google-tag.outputs.tag }}
       spigell_tag: ${{ steps.spigell-tag.outputs.tag }}
       runner_version: ${{ steps.version-config.outputs.runner_version }}
+      google_version: ${{ steps.versions.outputs.google_version }}
+      spigell_version: ${{ steps.versions.outputs.spigell_version }}
+      google_legacy_bases: ${{ steps.legacy-bases.outputs.google }}
+      spigell_legacy_bases: ${{ steps.legacy-bases.outputs.spigell }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/resolve-ghcr-tag
@@ -62,6 +66,52 @@ jobs:
           ghcr_token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
       - id: version-config
         run: echo "runner_version=${{ env.runner_version }}" >> "$GITHUB_OUTPUT"
+      # A runner image takes the version of its Gemini workbench without the
+      # build suffix (0.67.0-r12 gives 0.67.0), so its own build tags can be ordered.
+      - id: versions
+        env:
+          GOOGLE_TAG: ${{ steps.google-tag.outputs.tag }}
+          SPIGELL_TAG: ${{ steps.spigell-tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          base_version() {
+            local version
+            version="$(sed -E 's/@.*$//; s/-(r[0-9]+|latest|[0-9a-f]{6})$//' <<<"$1")"
+            if [[ ! "${version}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+              echo "::error::Cannot take a version from the base tag '$1'" >&2
+              return 1
+            fi
+            echo "${version}"
+          }
+          google_version="$(base_version "${GOOGLE_TAG}")"
+          spigell_version="$(base_version "${SPIGELL_TAG}")"
+          {
+            echo "google_version=${google_version}"
+            echo "spigell_version=${spigell_version}"
+          } >> "$GITHUB_OUTPUT"
+      # Before ordered builds a runner's version was its whole base tag: the
+      # workbench commit tag (0.67.0-585cab) on a dispatch, <version>-latest
+      # otherwise. Runners keep updating <base>-latest and <base>-<sha> for both
+      # bases, so existing pins such as 0.67.0-585cab-latest keep working.
+      - id: legacy-bases
+        env:
+          OWNER: ${{ github.repository_owner }}
+          GHCR_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || github.token }}
+          GOOGLE_TAG: ${{ steps.google-tag.outputs.tag }}
+          SPIGELL_TAG: ${{ steps.spigell-tag.outputs.tag }}
+          GOOGLE_VERSION: ${{ steps.versions.outputs.google_version }}
+          SPIGELL_VERSION: ${{ steps.versions.outputs.spigell_version }}
+        run: |
+          set -euo pipefail
+          google_commit="$(github-runner-docker/base-commit-tag.sh "${OWNER}" google-gemini-workbench "${GOOGLE_TAG}" "${GOOGLE_VERSION}")"
+          spigell_commit="$(github-runner-docker/base-commit-tag.sh "${OWNER}" spigell-gemini-workbench "${SPIGELL_TAG}" "${SPIGELL_VERSION}")"
+          google_bases="${google_commit:+${google_commit} }${GOOGLE_VERSION}-latest"
+          spigell_bases="${spigell_commit:+${spigell_commit} }${SPIGELL_VERSION}-latest"
+          echo "Legacy bases: google-gemini-github-runner ${google_bases}; spigell-gemini-github-runner ${spigell_bases}"
+          {
+            echo "google=${google_bases}"
+            echo "spigell=${spigell_bases}"
+          } >> "$GITHUB_OUTPUT"
 
   build-google-github-runner:
     needs:
@@ -73,7 +123,8 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: google-gemini-github-runner
       context: ./github-runner-docker
-      version: ${{ needs.resolve-base-tags.outputs.google_tag }}
+      version: ${{ needs.resolve-base-tags.outputs.google_version }}
+      build-number: ${{ github.run_number }}
       build-args: |
         BASE_IMAGE_NAME=google-gemini-workbench
         BASE_IMAGE_TAG=${{ needs.resolve-base-tags.outputs.google_tag }}
@@ -91,10 +142,113 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: spigell-gemini-github-runner
       context: ./github-runner-docker
-      version: ${{ needs.resolve-base-tags.outputs.spigell_tag }}
+      version: ${{ needs.resolve-base-tags.outputs.spigell_version }}
+      build-number: ${{ github.run_number }}
       build-args: |
         BASE_IMAGE_NAME=spigell-gemini-workbench
         BASE_IMAGE_TAG=${{ needs.resolve-base-tags.outputs.spigell_tag }}
         RUNNER_VERSION=${{ needs.resolve-base-tags.outputs.runner_version }}
       build-contexts: |
         shared=./shared
+
+  publish-legacy-tags-google-gemini-github-runner:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-base-tags
+      - build-google-github-runner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+      - name: Point the legacy tags at this build
+        env:
+          IMAGE_REPO: ghcr.io/${{ github.repository_owner }}/google-gemini-github-runner
+          DIGEST: ${{ needs.build-google-github-runner.outputs.digest }}
+          BASES: ${{ needs.resolve-base-tags.outputs.google_legacy_bases }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Build digest '${DIGEST}' is not a sha256 digest"
+            exit 1
+          fi
+          args=()
+          for base in ${BASES}; do
+            echo "Tagging ${IMAGE_REPO}:${base}-latest and ${IMAGE_REPO}:${base}-${GITHUB_SHA::6}"
+            args+=(-t "${IMAGE_REPO}:${base}-latest" -t "${IMAGE_REPO}:${base}-${GITHUB_SHA::6}")
+          done
+          docker buildx imagetools create "${args[@]}" "${IMAGE_REPO}@${DIGEST}"
+
+  publish-legacy-tags-spigell-gemini-github-runner:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-base-tags
+      - build-spigell-github-runner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
+      - name: Point the legacy tags at this build
+        env:
+          IMAGE_REPO: ghcr.io/${{ github.repository_owner }}/spigell-gemini-github-runner
+          DIGEST: ${{ needs.build-spigell-github-runner.outputs.digest }}
+          BASES: ${{ needs.resolve-base-tags.outputs.spigell_legacy_bases }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Build digest '${DIGEST}' is not a sha256 digest"
+            exit 1
+          fi
+          args=()
+          for base in ${BASES}; do
+            echo "Tagging ${IMAGE_REPO}:${base}-latest and ${IMAGE_REPO}:${base}-${GITHUB_SHA::6}"
+            args+=(-t "${IMAGE_REPO}:${base}-latest" -t "${IMAGE_REPO}:${base}-${GITHUB_SHA::6}")
+          done
+          docker buildx imagetools create "${args[@]}" "${IMAGE_REPO}@${DIGEST}"
+
+  publish-release-google-gemini-github-runner:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-base-tags
+      - build-google-github-runner
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: google-gemini-github-runner
+          build_tag: ${{ needs.build-google-github-runner.outputs.build-tag }}
+          version: ${{ needs.build-google-github-runner.outputs.version }}
+          notes_file: github-runner-docker/CHANGELOG-google-gemini-github-runner.md
+          upstream_url: https://github.com/google-gemini/gemini-cli/releases/tag/v${{ needs.build-google-github-runner.outputs.version }}
+          rebuild_note: "Rebuilt on `google-gemini-workbench:${{ needs.resolve-base-tags.outputs.google_tag }}`."
+          github_token: ${{ github.token }}
+
+  publish-release-spigell-gemini-github-runner:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-base-tags
+      - build-spigell-github-runner
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: spigell-gemini-github-runner
+          build_tag: ${{ needs.build-spigell-github-runner.outputs.build-tag }}
+          version: ${{ needs.build-spigell-github-runner.outputs.version }}
+          notes_file: github-runner-docker/CHANGELOG-spigell-gemini-github-runner.md
+          upstream_url: https://github.com/spigell/gemini-cli/releases/tag/${{ needs.build-spigell-github-runner.outputs.version }}
+          rebuild_note: "Rebuilt on `spigell-gemini-workbench:${{ needs.resolve-base-tags.outputs.spigell_tag }}`."
+          github_token: ${{ github.token }}

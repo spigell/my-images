@@ -35,3 +35,10 @@ test('a version without notes says so and never repeats older ones', () => {
   assert.equal(build({ version: '1.6.7', text: '' }), missing);
   assert.equal(build({ version: '1.6.7', text: '## 1.6.7\n\n## 1.6.4\n- a\n' }), missing);
 });
+
+test('without an upstream the missing notes are only named', () => {
+  const missing = 'No changelog was written for 1.6.7.';
+  assert.equal(build({ version: '1.6.7', upstreamUrl: undefined }), missing);
+  assert.equal(build({ version: '1.6.7', upstreamUrl: '' }), missing);
+  assert.equal(build({ upstreamUrl: '' }), BODY);
+});

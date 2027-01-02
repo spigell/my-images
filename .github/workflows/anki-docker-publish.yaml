@@ -37,5 +37,25 @@ jobs:
       image-name: anki-desktop-docker
       context: ./anki-desktop-docker
       version: ${{ matrix.anki_version }}
+      build-number: ${{ github.run_number }}
       build-args: |
         ANKI_VERSION=${{ matrix.anki_version }}
+
+  publish-release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: anki-desktop-docker
+          build_tag: ${{ needs.build.outputs.build-tag }}
+          version: ${{ needs.build.outputs.version }}
+          notes_file: anki-desktop-docker/CHANGELOG.md
+          upstream_url: https://github.com/ankitects/anki/releases/tag/${{ needs.build.outputs.version }}
+          rebuild_note: "Rebuilt without a version change."
+          github_token: ${{ github.token }}

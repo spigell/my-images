@@ -8,7 +8,7 @@ inputs:
     description: Ordered build tag from docker-build-release.yaml (e.g. 1.6.4-r187)
     required: true
   version:
-    description: Upstream version the image was built with (e.g. 1.6.4)
+    description: Version the image was built with (e.g. 1.6.4)
     required: true
   notes_file:
     description: Path to the image's CHANGELOG.md, newest version first, one "## <version>" heading per update
@@ -17,8 +17,9 @@ inputs:
     description: One-line note for a build whose newest notes were published before
     required: true
   upstream_url:
-    description: Upstream release page, linked when no notes were written for the version
-    required: true
+    description: Upstream release page, linked when no notes were written for the version; omit for an image whose version is our own
+    required: false
+    default: ''
   github_token:
     description: GitHub token with contents:write permission
     required: true

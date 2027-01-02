@@ -61,9 +61,30 @@ jobs:
       image-name: codex-github-runner
       context: ./github-runner-docker
       version: ${{ needs.resolve-base-tag.outputs.runner_version }}
+      build-number: ${{ github.run_number }}
       build-args: |
         BASE_IMAGE_NAME=codex-workbench
         BASE_IMAGE_TAG=${{ needs.resolve-base-tag.outputs.tag }}
         RUNNER_VERSION=${{ needs.resolve-base-tag.outputs.runner_version }}
       build-contexts: |
         shared=./shared
+
+  publish-release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-base-tag
+      - build-github-runner
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: codex-github-runner
+          build_tag: ${{ needs.build-github-runner.outputs.build-tag }}
+          version: ${{ needs.build-github-runner.outputs.version }}
+          notes_file: github-runner-docker/CHANGELOG-codex-github-runner.md
+          upstream_url: https://github.com/actions/runner/releases/tag/v${{ needs.build-github-runner.outputs.version }}
+          rebuild_note: "Rebuilt on `codex-workbench:${{ needs.resolve-base-tag.outputs.tag }}`."
+          github_token: ${{ github.token }}

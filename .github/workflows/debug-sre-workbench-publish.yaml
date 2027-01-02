@@ -55,6 +55,7 @@ jobs:
       image-name: debug-sre-workbench
       context: ./debug-sre-workbench-docker
       version: v0.7.0
+      build-number: ${{ github.run_number }}
       build-args: |
         UNIVERSAL_WORKBENCH_IMAGE_TAG=${{ needs.resolve-universal-tag.outputs.tag }}
       build-contexts: |
@@ -71,4 +72,23 @@ jobs:
         with:
           token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
           event-type: debug-sre-workbench-updated
-          client-payload: '{"debug_sre_tag":"${{ needs.build-debug-sre-workbench.outputs.sha-tag }}"}'
+          client-payload: '{"debug_sre_tag":"${{ needs.build-debug-sre-workbench.outputs.build-tag }}"}'
+
+  publish-release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-universal-tag
+      - build-debug-sre-workbench
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: debug-sre-workbench
+          build_tag: ${{ needs.build-debug-sre-workbench.outputs.build-tag }}
+          version: ${{ needs.build-debug-sre-workbench.outputs.version }}
+          notes_file: debug-sre-workbench-docker/CHANGELOG.md
+          rebuild_note: "Rebuilt on `universal-workbench:${{ needs.resolve-universal-tag.outputs.tag }}`."
+          github_token: ${{ github.token }}

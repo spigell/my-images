@@ -21,3 +21,9 @@ test('orders revisions, latest, and commit tags within a version', () => {
 test('never selects an unversioned tag over a versioned tag', () => {
   assert.equal(selectTag(['latest', 'main', '1.0.1-585cab']), '1.0.1-585cab');
 });
+
+test('orders the build suffix of a prerelease version', () => {
+  const tags = ['v0.39.0-spigell.0-r99', 'v0.39.0-spigell.0-r100', 'v0.39.0-spigell.0-latest', 'v0.39.0-spigell.0-f3dab3'];
+  assert.equal(selectTag(tags), 'v0.39.0-spigell.0-r100');
+  assert.equal(selectTag(tags.slice(2)), 'v0.39.0-spigell.0-latest');
+});

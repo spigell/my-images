@@ -63,6 +63,7 @@ jobs:
       image-name: google-gemini-workbench
       context: ./google-gemini-docker/google
       version: 0.67.0 # renovate: datasource=npm depName=@google/gemini-cli
+      build-number: ${{ github.run_number }}
       build-args: |
         UNIVERSAL_WORKBENCH_IMAGE_TAG=${{ needs.resolve-universal-tag.outputs.tag }}
       build-contexts: |
@@ -79,6 +80,7 @@ jobs:
       image-name: spigell-gemini-workbench
       context: ./google-gemini-docker/spigell
       version: ${{ inputs.gemini_cli_version || 'v0.39.0-spigell.0' }}
+      build-number: ${{ github.run_number }}
       build-args: |
         UNIVERSAL_WORKBENCH_IMAGE_TAG=${{ needs.resolve-universal-tag.outputs.tag }}
         GEMINI_CLI_VERSION=${{ inputs.gemini_cli_version || 'v0.39.0-spigell.0' }}
@@ -99,4 +101,44 @@ jobs:
         with:
           token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
           event-type: gemini-workbench-updated
-          client-payload: '{"gemini_tag":"${{ needs.build-gemini-workbench.outputs.sha-tag }}","spigell_gemini_workbench_tag":"${{ needs.build-spigell-gemini-workbench.outputs.sha-tag }}"}'
+          client-payload: '{"gemini_tag":"${{ needs.build-gemini-workbench.outputs.build-tag }}","spigell_gemini_workbench_tag":"${{ needs.build-spigell-gemini-workbench.outputs.build-tag }}"}'
+
+  publish-release-google-gemini-workbench:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-universal-tag
+      - build-gemini-workbench
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: google-gemini-workbench
+          build_tag: ${{ needs.build-gemini-workbench.outputs.build-tag }}
+          version: ${{ needs.build-gemini-workbench.outputs.version }}
+          notes_file: google-gemini-docker/google/CHANGELOG.md
+          upstream_url: https://github.com/google-gemini/gemini-cli/releases/tag/v${{ needs.build-gemini-workbench.outputs.version }}
+          rebuild_note: "Rebuilt on `universal-workbench:${{ needs.resolve-universal-tag.outputs.tag }}`."
+          github_token: ${{ github.token }}
+
+  publish-release-spigell-gemini-workbench:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-universal-tag
+      - build-spigell-gemini-workbench
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: spigell-gemini-workbench
+          build_tag: ${{ needs.build-spigell-gemini-workbench.outputs.build-tag }}
+          version: ${{ needs.build-spigell-gemini-workbench.outputs.version }}
+          notes_file: google-gemini-docker/spigell/CHANGELOG.md
+          upstream_url: https://github.com/spigell/gemini-cli/releases/tag/${{ needs.build-spigell-gemini-workbench.outputs.version }}
+          rebuild_note: "Rebuilt on `universal-workbench:${{ needs.resolve-universal-tag.outputs.tag }}`."
+          github_token: ${{ github.token }}

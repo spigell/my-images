@@ -54,6 +54,7 @@ jobs:
       image-name: universal-workbench
       context: ./universal-workbench-docker
       version: '1.7.1'
+      build-number: ${{ github.run_number }}
       build-args: |
         ZMX_BINARY_IMAGE_TAG=${{ needs.resolve-zmx-tag.outputs.tag }}
       build-contexts: |
@@ -70,4 +71,23 @@ jobs:
         with:
           token: ${{ secrets.IMAGES_PUBLISH_TOKEN }}
           event-type: universal-workbench-updated
-          client-payload: '{"universal_tag":"${{ needs.build-universal-workbench.outputs.sha-tag }}"}'
+          client-payload: '{"universal_tag":"${{ needs.build-universal-workbench.outputs.build-tag }}"}'
+
+  publish-release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - resolve-zmx-tag
+      - build-universal-workbench
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/publish-image-release
+        with:
+          image_name: universal-workbench
+          build_tag: ${{ needs.build-universal-workbench.outputs.build-tag }}
+          version: ${{ needs.build-universal-workbench.outputs.version }}
+          notes_file: universal-workbench-docker/CHANGELOG.md
+          rebuild_note: "Rebuilt on `zmx-binary:${{ needs.resolve-zmx-tag.outputs.tag }}`."
+          github_token: ${{ github.token }}
