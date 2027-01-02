@@ -16,7 +16,7 @@ docker run -d \
   -p 8765:8765 \
   -e ANKICONNECT_API_KEY=change-me \
   -v anki-config:/config \
-  ghcr.io/spigell/anki-desktop-docker:25.02.5-latest
+  ghcr.io/spigell/anki-desktop-docker:26.11-latest
 ```
 
 This starts the Anki desktop in the background, serves the KasmVNC web UI on http://localhost:3000 (HTTPS on `3001`), and exposes AnkiConnect on http://localhost:8765.
