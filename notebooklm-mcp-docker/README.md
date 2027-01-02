@@ -6,7 +6,7 @@ MCP server over streamable HTTP. It is built on the universal workbench.
 ```bash
 docker run --rm -p 8000:8000 \
   -v notebooklm-state:/root/.notebooklm-mcp-cli \
-  ghcr.io/spigell/notebooklm-mcp:v0.20.3-latest
+  ghcr.io/spigell/notebooklm-mcp:v0.21.3-latest
 ```
 
 The entrypoint and command are `notebooklm-mcp --transport http --host 0.0.0.0 --port 8000`.
@@ -60,6 +60,16 @@ Set in the image:
 | --- | --- | --- |
 | `NLM_BROWSER_PATH` | `/usr/local/bin/nlm-chromium` | nlm launches this browser for login and headless refresh |
 | `NLM_AUTH_STORAGE` | `file` | credentials are stored as files in the state directory; pods have no OS keystore |
+
+Not set in the image:
+
+| Variable | Effect |
+| --- | --- |
+| `NOTEBOOKLM_ALLOWED_FILE_DIRS` | colon-separated directories MCP `source_add(source_type="file")` may read from; when unset, the HTTP server logs a startup warning and any path outside the upstream sensitive-path denylist (`.ssh`, `.aws`, `.config`, `.notebooklm-mcp-cli`, `/etc`, `.env*`, ...) can be uploaded |
+
+Since `notebooklm-mcp-cli` 0.21.2, local file uploads, public sharing, invites,
+Studio batch/pipeline runs and pipeline overwrites need `confirm=True` from the
+MCP client; unconfirmed calls return a `confirmation_required` preview.
 
 `nlm-chromium` reads:
 
