@@ -53,7 +53,7 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: ansible-mcp-server
       context: ./ansible-mcp-server-docker
-      version: v26.11.0 # renovate: datasource=github-tags depName=ansible/vscode-ansible
+      version: v26.12.0 # renovate: datasource=github-tags depName=ansible/vscode-ansible
       build-number: ${{ github.run_number }}
       build-args: |
         UNIVERSAL_WORKBENCH_IMAGE_TAG=${{ needs.resolve-universal-tag.outputs.tag }}
