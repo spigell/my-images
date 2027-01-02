@@ -53,7 +53,7 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: universal-workbench
       context: ./universal-workbench-docker
-      version: '1.7.1'
+      version: '1.8.0'
       build-number: ${{ github.run_number }}
       build-args: |
         ZMX_BINARY_IMAGE_TAG=${{ needs.resolve-zmx-tag.outputs.tag }}
