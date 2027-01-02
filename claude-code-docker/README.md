@@ -11,9 +11,9 @@ The image includes sandbox prerequisites for Claude Code:
 ```bash
 docker build \
   -f Dockerfile \
-  --build-arg CLAUDE_CODE_VERSION=2.1.197 \
-  --build-arg SANDBOX_RUNTIME_VERSION=0.0.62 \
-  -t ghcr.io/example/claude-code:v2.1.197 \
+  --build-arg CLAUDE_CODE_VERSION=2.1.358 \
+  --build-arg SANDBOX_RUNTIME_VERSION=0.0.84 \
+  -t ghcr.io/example/claude-code:2.1.358 \
   .
 ```
 
@@ -24,6 +24,10 @@ bwrap --version
 socat -V
 srt --help
 ```
+
+Sandbox runtime 0.0.84 adds network request allow/deny rules. This image does not
+set them. The runtime's network proxy supports `--parent-proxy` for forwarding
+requests through an upstream proxy; this image does not configure one.
 
 ## Docker Compose
 
