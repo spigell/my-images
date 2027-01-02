@@ -95,8 +95,12 @@
       "schedule": ["before 8am on Saturday"]
     },
     {
+      "description": "policy: The shared config limits and groups the Pulumi CLI. Its update needs a changelog section for pulumi-workbench, so it does not merge by itself",
+      "matchDepNames": ["pulumi/pulumi"],
+      "automerge": false
+    },
+    {
       "matchDepNames": [
-        "pulumi/pulumi",
         "pulumi/pulumictl",
         "@pulumi/mcp-server",
         "hashicorp/packer",
