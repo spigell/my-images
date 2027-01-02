@@ -3,12 +3,12 @@
 ############################
 # Global, configurable args
 ############################
-ARG PULUMI_VERSION=3.252.0 # renovate: datasource=github-releases depName=pulumi/pulumi
+ARG PULUMI_VERSION=3.267.0 # renovate: datasource=github-releases depName=pulumi/pulumi
 ARG PULUMICTL_VERSION=0.0.50 # renovate: datasource=github-releases depName=pulumi/pulumictl
 ARG KUBECTL_VERSION=1.37.2 # renovate: datasource=github-releases depName=kubernetes/kubernetes
 ARG DEBUG_SRE_IMAGE_TAG=sha-dev
 ARG DEBIAN_IMAGE_TAG=bookworm-slim # renovate: datasource=docker depName=debian
-ARG PULUMI_MCP_VERSION=0.2.0 # renovate: datasource=npm depName=@pulumi/mcp-server
+ARG PULUMI_MCP_VERSION=0.3.0 # renovate: datasource=npm depName=@pulumi/mcp-server
 
 # Docker/buildx usually set these; provide safe defaults
 ARG TARGETOS=linux
