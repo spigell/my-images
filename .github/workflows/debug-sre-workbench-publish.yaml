@@ -54,7 +54,7 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: debug-sre-workbench
       context: ./debug-sre-workbench-docker
-      version: v0.7.0
+      version: v0.8.0
       build-number: ${{ github.run_number }}
       build-args: |
         UNIVERSAL_WORKBENCH_IMAGE_TAG=${{ needs.resolve-universal-tag.outputs.tag }}
