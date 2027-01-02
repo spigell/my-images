@@ -1,5 +1,19 @@
 # claude-code-workbench changelog
 
+## 2.1.358 (sandbox-runtime 0.0.84 from 0.0.83)
+
+### Breaking or needs action
+- None found. Existing sandbox network settings need no migration; review any new default allow/deny network rules before enabling them.
+
+### Worth knowing
+- `srt` adds network request allow/deny rules and a `networkOnly` profile for macOS. Its network proxy adds `--parent-proxy` to forward requests through another proxy; configure it only when your network requires one.
+
+### Changed in our image
+- `@anthropic-ai/sandbox-runtime` 0.0.83 → 0.0.84; Claude Code stays at 2.1.358. The image still supplies Linux `bwrap` and `socat`; it does not set network rules or a parent proxy.
+
+### Links
+- [Sandbox runtime 0.0.84 release](https://github.com/anthropics/sandbox-runtime/releases/tag/v0.0.84); [0.0.83…0.0.84 comparison](https://github.com/anthropics/sandbox-runtime/compare/v0.0.83...v0.0.84)
+
 ## 2.1.358 (from 2.1.332)
 
 ### Breaking or needs action
