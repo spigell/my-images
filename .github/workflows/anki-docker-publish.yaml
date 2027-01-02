@@ -26,9 +26,6 @@ jobs:
     permissions:
       contents: read
       packages: read
-    strategy:
-      matrix:
-        anki_version: [25.02.5]
     uses: spigell/my-shared-workflows/.github/workflows/docker-build-release.yaml@main
     secrets:
       gh-token: ${{ github.ref == 'refs/heads/main' && secrets.IMAGES_PUBLISH_TOKEN || '' }}
@@ -36,10 +33,8 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: anki-desktop-docker
       context: ./anki-desktop-docker
-      version: ${{ matrix.anki_version }}
+      version: 25.02.5 # renovate: datasource=github-releases depName=ankitects/anki
       build-number: ${{ github.run_number }}
-      build-args: |
-        ANKI_VERSION=${{ matrix.anki_version }}
 
   publish-release:
     if: ${{ github.ref == 'refs/heads/main' }}
