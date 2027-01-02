@@ -56,7 +56,7 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: codex-binary
       context: ./openai-codex-docker/codex-binary
-      version: v0.172.0 # renovate: datasource=github-releases depName=spigell-codex-binary packageName=openai/codex
+      version: v0.180.0 # renovate: datasource=github-releases depName=spigell-codex-binary packageName=openai/codex
       build-number: ${{ github.run_number }}
 
   resolve-published-codex-binary-tag:

@@ -29,7 +29,7 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: github-mcp-server
       context: ./github-mcp-server-docker
-      version: 2.1.0 # renovate: datasource=github-releases depName=github/github-mcp-server
+      version: 2.4.2 # renovate: datasource=github-releases depName=github/github-mcp-server
       build-number: ${{ github.run_number }}
 
   publish-release:
