@@ -2,12 +2,12 @@
 
 ARG UNIVERSAL_WORKBENCH_IMAGE_TAG=sha-dev
 ARG DEBIAN_IMAGE_TAG=bookworm-slim # renovate: datasource=docker depName=debian
-ARG TENV_VERSION=v4.15.1 # renovate: datasource=github-releases depName=tofuutils/tenv
-ARG TERRAFORM_VERSION=1.16.3 # renovate: datasource=github-releases depName=hashicorp/terraform
-ARG TERRAGRUNT_VERSION=1.1.5 # renovate: datasource=github-releases depName=gruntwork-io/terragrunt
-ARG AWS_PROVIDER_VERSION=6.65.0 # renovate: datasource=github-releases depName=hashicorp/terraform-provider-aws
-ARG VAULT_PROVIDER_VERSION=5.12.0 # renovate: datasource=github-releases depName=hashicorp/terraform-provider-vault
-ARG AWS_CLI_VERSION=2.37.9 # renovate: datasource=github-tags depName=aws/aws-cli
+ARG TENV_VERSION=v4.16.9 # renovate: datasource=github-releases depName=tofuutils/tenv
+ARG TERRAFORM_VERSION=1.17.3 # renovate: datasource=github-releases depName=hashicorp/terraform
+ARG TERRAGRUNT_VERSION=1.2.4 # renovate: datasource=github-releases depName=gruntwork-io/terragrunt
+ARG AWS_PROVIDER_VERSION=6.75.0 # renovate: datasource=github-releases depName=hashicorp/terraform-provider-aws
+ARG VAULT_PROVIDER_VERSION=5.14.0 # renovate: datasource=github-releases depName=hashicorp/terraform-provider-vault
+ARG AWS_CLI_VERSION=2.44.8 # renovate: datasource=github-tags depName=aws/aws-cli
 ARG TENV_WORKBENCH_VERSION=v5.0.1
 ARG TARGETARCH=amd64
 
