@@ -31,7 +31,7 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: zmx-binary
       context: ./zmx-binary
-      version: 1.0.1 # renovate: datasource=github-tags depName=neurosnap/zmx
+      version: 1.0.2 # renovate: datasource=github-tags depName=neurosnap/zmx
       build-number: ${{ github.run_number }}
 
   trigger-downstreams:
