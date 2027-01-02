@@ -55,7 +55,7 @@ jobs:
       dry-run: ${{ github.ref != 'refs/heads/main' }}
       image-name: pulumi-workbench
       context: ./pulumi-workbench-docker
-      version: 3.267.0 # renovate: datasource=github-releases depName=pulumi/pulumi
+      version: 3.283.0 # renovate: datasource=github-releases depName=pulumi/pulumi
       build-number: ${{ github.run_number }}
       build-args: |
         DEBUG_SRE_IMAGE_TAG=${{ needs.resolve-debug-sre-tag.outputs.tag }}
